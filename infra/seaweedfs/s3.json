@@ -1,0 +1,14 @@
+{
+  "identities": [
+    {
+      "name": "packsentinel-dev",
+      "credentials": [
+        {
+          "accessKey": "packsentinel",
+          "secretKey": "packsentinel-dev-secret"
+        }
+      ],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    }
+  ]
+}
