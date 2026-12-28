@@ -124,3 +124,8 @@ def test_honeytokens_are_fresh_and_realistic() -> None:
 def test_exfil_is_the_heaviest_signal() -> None:
     assert max(RULES, key=lambda r: RULES[r][1]) == "dyn.honeytoken_exfil"
     assert RULES["dyn.honeytoken_exfil"][1] >= 70  # blocks on its own
+
+
+def test_a_payload_alone_counts_as_egress() -> None:
+    trace = add_sinkhole_events(parse_strace(""), tcp(b"hello"))
+    assert ids(evaluate_dynamic(trace, make_honeytokens())) == {"dyn.network_egress"}

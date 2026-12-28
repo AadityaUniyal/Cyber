@@ -270,13 +270,15 @@ def evaluate_dynamic(trace: DynamicTrace, honeytokens: dict[str, str]) -> list[F
         )
 
     remote = [c for c in trace.connects if c.family != "AF_UNIX"]
-    if trace.dns or remote:
+    # A payload the sinkhole received is egress even if the trace missed the connect.
+    if trace.dns or remote or trace.payloads:
         targets = sorted(set(trace.dns)) or sorted({f"{c.address}:{c.port}" for c in remote})
         findings.append(
             _finding(
                 "dyn.network_egress",
-                f"Tried to reach the network ({len(trace.dns)} lookups, {len(remote)} connections)",
-                ", ".join(targets[:10]),
+                f"Tried to reach the network ({len(trace.dns)} lookups, {len(remote)} "
+                f"connections, {len(trace.payloads)} payloads received by the sinkhole)",
+                ", ".join(targets[:10]) or None,
             )
         )
 
