@@ -1,0 +1,185 @@
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+
+import { AutoRefresh } from "@/components/auto-refresh";
+import { ScoreBreakdown } from "@/components/breakdown";
+import { DiffView } from "@/components/diff-view";
+import { FindingsList } from "@/components/findings";
+import { LookupForm } from "@/components/lookup-form";
+import { ScoreMeter, VerdictBadge } from "@/components/verdict";
+import { getPackageVersion, getRuleset } from "@/lib/api";
+import { formatBytes, formatDate } from "@/lib/display";
+import { refFromSegments } from "@/lib/package-ref";
+import type { PackageVersion, Rule } from "@/lib/types";
+
+export default function PackagePage({ params, searchParams }: PageProps<"/packages/[ecosystem]/[...ref]">) {
+  return (
+    <Suspense fallback={<p className="text-sm text-zinc-500">Loading report…</p>}>
+      {Promise.all([params, searchParams]).then(([{ ecosystem, ref }, query]) => (
+        <Report ecosystem={ecosystem} segments={ref} requested={query.requested === "1"} />
+      ))}
+    </Suspense>
+  );
+}
+
+async function Report({
+  ecosystem,
+  segments,
+  requested,
+}: {
+  ecosystem: string;
+  segments: string[];
+  requested: boolean;
+}) {
+  const parsed = refFromSegments(ecosystem, segments);
+  if (!parsed.ok) notFound();
+  const ref = parsed.ref;
+  const [result, ruleset] = await Promise.all([getPackageVersion(ref), getRuleset()]);
+  const title = `${ref.name}@${ref.version}`;
+
+  if (!result.ok) {
+    return (
+      <>
+        <h1 className="font-mono text-2xl font-semibold">{title}</h1>
+        {result.status === 404 ? (
+          <>
+            <p className="mt-4 text-zinc-600 dark:text-zinc-400">This version has not been analyzed yet.</p>
+            <div className="mt-4 max-w-xl">
+              <LookupForm defaultValue={`${ref.name}@${ref.version}`} compact />
+            </div>
+          </>
+        ) : (
+          <p role="alert" className="mt-4 text-[#b42324] dark:text-[#ff9a9a]">{result.message}</p>
+        )}
+      </>
+    );
+  }
+
+  const data = result.data;
+  const analysis = data.analysis;
+  const rules = new Map<string, Rule>(ruleset.ok ? ruleset.data.rules.map((r) => [r.id, r]) : []);
+  const fetchFailed = data.ingest_status === "error" && !data.artifact_key;
+  const unfinished = !fetchFailed && (!analysis || analysis.status === "running");
+  // Wait only when work was just requested; otherwise nothing may be queued, so offer to.
+  const inProgress = unfinished && (requested || analysis?.status === "running");
+  const notAnalyzed = unfinished && !inProgress;
+
+  return (
+    <>
+      {inProgress && <AutoRefresh />}
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="font-mono text-2xl font-semibold">{title}</h1>
+        {!notAnalyzed && <VerdictBadge verdict={inProgress ? "pending" : (analysis?.verdict ?? "error")} />}
+        <a
+          href={`https://www.npmjs.com/package/${ref.name}/v/${ref.version}`}
+          rel="noreferrer noopener"
+          target="_blank"
+          className="ml-auto text-sm text-zinc-500 hover:underline"
+        >
+          View on npm ↗
+        </a>
+      </div>
+
+      {fetchFailed && (
+        <p role="alert" className="mt-6 text-[#b42324] dark:text-[#ff9a9a]">
+          The package could not be fetched: <code className="font-mono">{data.ingest_error}</code>.
+        </p>
+      )}
+      {inProgress && (
+        <p role="status" className="mt-6 text-zinc-600 dark:text-zinc-400">
+          {data.ingest_status === "pending"
+            ? "Downloading and verifying the tarball…"
+            : "Running the rules… this page updates by itself."}
+        </p>
+      )}
+      {notAnalyzed && (
+        <div className="mt-6 max-w-xl">
+          <p className="mb-3 text-zinc-600 dark:text-zinc-400">
+            This version has not been analyzed with the current rules yet.
+          </p>
+          <LookupForm defaultValue={title} compact />
+        </div>
+      )}
+      {analysis?.status === "error" && (
+        <p role="alert" className="mt-6 text-[#b42324] dark:text-[#ff9a9a]">
+          The analysis failed ({analysis.error}). Request it again to retry.
+        </p>
+      )}
+
+      {analysis?.status === "done" && analysis.verdict && analysis.score != null && (
+        <>
+          <section className="mt-8 grid gap-10 md:grid-cols-[18rem_1fr]" aria-label="Verdict">
+            <div>
+              <ScoreMeter score={analysis.score} verdict={analysis.verdict} />
+              <Facts data={data} />
+            </div>
+            <div>
+              <h2 className="text-lg font-semibold">Score breakdown</h2>
+              <p className="mb-3 text-sm text-zinc-500">
+                Each rule counts once, at its strongest finding. Green bars are trust signals.
+              </p>
+              <ScoreBreakdown items={analysis.breakdown} />
+            </div>
+          </section>
+
+          <section className="mt-12" aria-labelledby="diff-heading">
+            <h2 id="diff-heading" className="text-lg font-semibold">
+              {analysis.diff ? `Changes since ${analysis.diff.baseline_version}` : "Changes since the previous release"}
+            </h2>
+            <div className="mt-3">
+              {analysis.diff ? (
+                <DiffView diff={analysis.diff} version={ref.version} />
+              ) : (
+                <p className="text-sm text-zinc-500">
+                  {data.previous_version
+                    ? `The previous release (${data.previous_version}) could not be compared, so diff signals were not used.`
+                    : "This is the first release, so there is nothing to compare with."}
+                </p>
+              )}
+            </div>
+          </section>
+
+          <section className="mt-12" aria-labelledby="findings-heading">
+            <h2 id="findings-heading" className="mb-4 text-lg font-semibold">Findings</h2>
+            <FindingsList findings={analysis.findings} rules={rules} />
+          </section>
+
+          <p className="mt-12 text-xs text-zinc-500">
+            Analyzer {analysis.analyzer_version} · ruleset {analysis.ruleset_hash.slice(0, 12)} · finished{" "}
+            {formatDate(analysis.finished_at)}
+            {analysis.truncated && " · some files were too large or binary to scan"}
+          </p>
+        </>
+      )}
+    </>
+  );
+}
+
+function Facts({ data }: { data: PackageVersion }) {
+  const rows: [string, string][] = [
+    ["Published", formatDate(data.published_at)],
+    ["Size", `${formatBytes(data.size_bytes)} packed, ${formatBytes(data.unpacked_bytes)} unpacked`],
+    ["Files", data.file_count?.toString() ?? "unknown"],
+    ["Install script", data.has_install_script ? "yes" : "no"],
+    ["Provenance", data.has_provenance == null ? "unknown" : data.has_provenance ? "yes" : "no"],
+    ["Maintainers", data.maintainers.join(", ") || "unknown"],
+    ["Previous release", data.previous_version ?? "none"],
+  ];
+  return (
+    <dl className="mt-8 space-y-2 text-sm">
+      {rows.map(([label, value]) => (
+        <div key={label} className="grid grid-cols-[7.5rem_1fr] gap-2">
+          <dt className="text-zinc-500">{label}</dt>
+          <dd className="break-words">{value}</dd>
+        </div>
+      ))}
+      {data.integrity && (
+        <div className="grid grid-cols-[7.5rem_1fr] gap-2">
+          <dt className="text-zinc-500">Integrity</dt>
+          <dd className="truncate font-mono text-xs" title={data.integrity}>{data.integrity}</dd>
+        </div>
+      )}
+    </dl>
+  );
+}
+
