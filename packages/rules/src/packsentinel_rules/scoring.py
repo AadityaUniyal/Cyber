@@ -1,9 +1,10 @@
 """Turn findings into a 0-100 risk score (docs/07-detection-engine.md, "Scoring").
 
-    score = min(100, sum over rules of weight(rule) x confidence(strongest finding))
+    score = clamp(0, 100, sum over rules of weight(rule) x confidence(strongest finding))
 
 Each rule counts once: a package that calls ``eval`` forty times is not forty times more
 dangerous than one that calls it once. Breadth across rules is what drives the score up.
+Dampeners have negative weights; they lower the score but never below zero.
 """
 
 from collections.abc import Iterable
@@ -28,9 +29,9 @@ def score_findings(
 ) -> Score:
     best: dict[str, float] = {}
     for finding in findings:
-        if finding.points > best.get(finding.rule_id, 0.0):
+        if finding.points and abs(finding.points) > abs(best.get(finding.rule_id, 0.0)):
             best[finding.rule_id] = finding.points
-    value = min(100, round(sum(best.values())))
+    value = max(0, min(100, round(sum(best.values()))))
     thresholds = {
         k: v
         for k, v in (("warn_threshold", warn_threshold), ("block_threshold", block_threshold))

@@ -18,9 +18,9 @@ import yaml
 
 from packsentinel_core.domain import Severity, SignalFamily
 
-ENGINE_VERSION = "0.1.0"
+ENGINE_VERSION = "0.2.0"
 # Stored on every analysis; with the ruleset hash it says which code produced a result.
-ANALYZER_VERSION = f"static-{ENGINE_VERSION}"
+ANALYZER_VERSION = f"engine-{ENGINE_VERSION}"
 
 JS_SUFFIXES = frozenset({".js", ".cjs", ".mjs", ".jsx", ".ts", ".cts", ".mts"})
 SCANNED_SUFFIXES = frozenset(
@@ -263,33 +263,46 @@ class Ruleset:
         return findings
 
 
-def _rule_files() -> list[tuple[str, str]]:
+def _yaml_rules() -> list[str]:
     base = resources.files("packsentinel_rules") / "data"
-    out = []
-    for family_dir in sorted(base.iterdir(), key=lambda p: p.name):
-        if not family_dir.is_dir():
-            continue
-        for item in sorted(family_dir.iterdir(), key=lambda p: p.name):
-            if item.name.endswith(".yaml"):
-                out.append((f"{family_dir.name}/{item.name}", item.read_text(encoding="utf-8")))
-    return out
+    return [
+        item.read_text(encoding="utf-8")
+        for family_dir in sorted(base.iterdir(), key=lambda p: p.name)
+        if family_dir.is_dir()
+        for item in sorted(family_dir.iterdir(), key=lambda p: p.name)
+        if item.name.endswith(".yaml")
+    ]
+
+
+def _fingerprint() -> str:
+    """Hash of everything that decides what the rules say: engine version, every module
+    and every data file (YAML rules, name lists). Any edit triggers re-analysis."""
+    root = resources.files("packsentinel_rules")
+    digest = hashlib.sha256(f"engine:{ENGINE_VERSION}".encode())
+    pending = [("", root)]
+    entries = []
+    while pending:
+        prefix, folder = pending.pop()
+        for item in folder.iterdir():
+            name = f"{prefix}{item.name}"
+            if item.is_dir():
+                if item.name != "__pycache__":
+                    pending.append((name + "/", item))
+            elif item.name.endswith((".py", ".yaml", ".txt")):
+                entries.append((name, item.read_bytes()))
+    for name, data in sorted(entries):
+        digest.update(name.encode() + b"\0" + data + b"\0")
+    return digest.hexdigest()
 
 
 def load_ruleset() -> Ruleset:
-    from packsentinel_rules import python_rules  # noqa: F401 - registers PYTHON_RULES
+    # Importing these modules registers their rules (PYTHON_RULES, CONTEXT_RULES).
+    from packsentinel_rules import meta_rules, python_rules  # noqa: F401
 
-    # The hash identifies "what would these rules say": it covers the engine version, every
-    # YAML rule and the Python rule module, so editing any of them triggers re-analysis.
-    digest = hashlib.sha256(f"engine:{ENGINE_VERSION}".encode())
-    python_source = resources.files("packsentinel_rules").joinpath("python_rules.py")
-    digest.update(b"python_rules.py\0" + python_source.read_bytes())
-    rules: list[Rule] = []
-    for name, text in _rule_files():
-        digest.update(name.encode() + b"\0" + text.encode())
-        rules.append(PatternRule.from_dict(yaml.safe_load(text)))
+    rules: list[Rule] = [PatternRule.from_dict(yaml.safe_load(text)) for text in _yaml_rules()]
     rules.extend(PYTHON_RULES)
     ids = [r.id for r in rules]
     duplicates = {i for i in ids if ids.count(i) > 1}
     if duplicates:
         raise ValueError(f"duplicate rule ids: {sorted(duplicates)}")
-    return Ruleset(rules=sorted(rules, key=lambda r: r.id), hash=digest.hexdigest())
+    return Ruleset(rules=sorted(rules, key=lambda r: r.id), hash=_fingerprint())

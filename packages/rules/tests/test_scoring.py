@@ -38,3 +38,8 @@ def test_custom_thresholds() -> None:
     assert score_findings([f("static.a", 30)], warn_threshold=10, block_threshold=30).verdict is (
         Verdict.BLOCK
     )
+
+
+def test_negative_weights_lower_the_score_but_not_below_zero() -> None:
+    assert score_findings([f("static.a", 30), f("meta.established_package", -15)]).value == 15
+    assert score_findings([f("static.a", 5), f("meta.established_package", -15)]).value == 0

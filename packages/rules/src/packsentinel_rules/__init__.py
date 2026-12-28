@@ -1,5 +1,7 @@
 """PackSentinel detection rules (docs/07-detection-engine.md, ADR 0008)."""
 
+from packsentinel_rules.analysis import evaluate, snapshot
+from packsentinel_rules.context import Snapshot, VersionFacts
 from packsentinel_rules.engine import (
     ANALYZER_VERSION,
     ENGINE_VERSION,
@@ -22,7 +24,11 @@ __all__ = [
     "Rule",
     "Ruleset",
     "Score",
+    "Snapshot",
+    "VersionFacts",
+    "evaluate",
     "load_package",
     "load_ruleset",
     "score_findings",
+    "snapshot",
 ]
