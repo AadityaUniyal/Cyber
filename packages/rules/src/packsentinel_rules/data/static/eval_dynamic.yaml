@@ -1,0 +1,17 @@
+id: static.eval_dynamic
+severity: high
+weight: 12
+description: >
+  Code is built from a runtime value and executed (eval on a non-literal, new Function,
+  vm.runIn*Context). This is how obfuscated or downloaded payloads are run. Template
+  engines also use new Function, so the weight is moderate. The common
+  `Function("return this")` global-object polyfill is excluded.
+message: Executes dynamically constructed code
+patterns:
+  - \beval\s*\(\s*[^\s'"`)]
+  - \bnew\s+Function\s*\(
+  - \bvm\.runIn(?:New|This)?Context\s*\(
+  - \bvm\.Script\s*\(
+exclude_line:
+  - Function\s*\(\s*['"]return this['"]\s*\)
+  - ^\s*(?://|\*)
