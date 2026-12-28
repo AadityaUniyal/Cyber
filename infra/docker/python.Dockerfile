@@ -1,0 +1,37 @@
+# One image for every Python service (api, worker, cli); docker compose picks the command.
+# Build from the repository root:  docker build -f infra/docker/python.Dockerfile .
+
+FROM python:3.13-slim AS runtime
+
+COPY --from=ghcr.io/astral-sh/uv:0.11 /uv /usr/local/bin/uv
+
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_PYTHON_DOWNLOADS=never \
+    UV_PROJECT_ENVIRONMENT=/app/.venv \
+    PYTHONUNBUFFERED=1 \
+    PATH="/app/.venv/bin:${PATH}"
+
+WORKDIR /app
+
+# 1) Dependencies only, so this layer is cached until uv.lock changes.
+COPY pyproject.toml uv.lock .python-version ./
+COPY packages/core/pyproject.toml packages/core/
+COPY apps/api/pyproject.toml apps/api/
+COPY apps/worker/pyproject.toml apps/worker/
+COPY apps/cli/pyproject.toml apps/cli/
+RUN uv sync --frozen --no-dev --no-install-workspace
+
+# 2) Our own code.
+COPY packages/core packages/core
+COPY apps/api apps/api
+COPY apps/worker apps/worker
+COPY apps/cli apps/cli
+RUN uv sync --frozen --no-dev
+
+# Never run as root (threat model T1/T3: workers parse untrusted archives).
+RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin packsentinel
+USER packsentinel
+
+EXPOSE 8000
+CMD ["uvicorn", "packsentinel_api.main:app", "--host", "0.0.0.0", "--port", "8000"]
