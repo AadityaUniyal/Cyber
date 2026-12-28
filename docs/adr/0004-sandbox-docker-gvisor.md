@@ -30,3 +30,14 @@ limits, and a network that only reaches a DNS sinkhole and logging proxy.
   benign fixtures. Code must refuse to analyze real samples unless the runtime is `runsc`.
 - Some syscalls are unsupported in gVisor; a few packages may fail to install and must be
   reported as `dynamic: error`, not as clean.
+
+## Implementation notes (M7)
+
+- Each run gets its own `--internal` Docker network whose only other member is the
+  sinkhole; Docker's embedded DNS forwards to it. Network, sinkhole and sandbox carry the
+  label `packsentinel.sandbox=1` and are removed after every run, even on failure.
+- The sandbox runs as the `node` user with no capabilities, `no-new-privileges`, a
+  read-only root, small tmpfs work dirs, 1 GB memory, 1 CPU, 256 PIDs and a hard timeout.
+  The tarball arrives on stdin, so no host path is mounted.
+- The runner checks `docker info` for `runsc` and refuses `runc` except for demo fixtures
+  with an explicit development-only flag. The runtime used is stored on the analysis.

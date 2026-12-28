@@ -80,20 +80,35 @@ release is missing or unreadable, diff rules stay silent and `baseline_version` 
 
 ### Dynamic signals (sandbox behavior)
 
-The sandbox runs `npm install <tarball>` and then `node -e "require('<name>')"` with
-fake but realistic environment variables (honeytokens) and fake credential files.
+The sandbox (ADR 0004) unpacks the tarball into `node_modules`, runs the package's own
+`preinstall`, `install` and `postinstall` scripts, then `require`s it, all under
+`strace -f -e trace=execve,open,openat,connect`. It does not run `npm install`, so npm
+itself never touches the network. Fake but realistic credentials (honeytokens) are
+planted as environment variables and files (`~/.npmrc`, `~/.aws/credentials`); fresh
+values are generated for every run, never stored in the repository. The only peer on the
+run's network is a sinkhole that answers every DNS query with its own address and logs
+every connection and payload on ports 80, 443, 8080 and 8443 (TLS on 443 and 8443).
 
-| Rule ID | What it detects |
-|---------|-----------------|
-| `dyn.network_egress` | Any DNS or connection attempt during install (logged by the sinkhole) |
-| `dyn.honeytoken_access` | Read of planted fake credentials (`~/.npmrc`, `~/.aws/credentials`) |
-| `dyn.honeytoken_exfil` | A planted token value appears in outbound traffic |
-| `dyn.process_spawn` | Shell or unexpected binaries spawned (strace `execve`) |
-| `dyn.file_write_outside` | Writes outside the package directory and npm cache |
-| `dyn.persistence` | Writes to shell rc files, cron, systemd user units |
+| Rule ID | Severity | Weight | What it detects |
+|---------|----------|--------|-----------------|
+| `dyn.honeytoken_exfil` | critical | 70 | A planted token value reaches the sinkhole: raw, URL-encoded, base64, base64url, hex, or inside a DNS name |
+| `dyn.persistence` | critical | 40 | Writes to shell rc files, cron, systemd user units, autostart |
+| `dyn.honeytoken_access` | high | 30 | Read of a planted credential file |
+| `dyn.network_egress` | high | 20 | Any DNS query, connection or payload during install or import |
+| `dyn.process_spawn` | medium | 15 | A binary outside the expected toolchain (node, npm, sh, compilers for native builds) is executed |
+| `dyn.file_write_outside` | medium | 10 | Writes outside the package directory, `/tmp` and the npm cache |
 
 Honeytokens make detection precise: legitimate packages have no reason to read and send a
-fake AWS key, so `dyn.honeytoken_exfil` is close to a certain indicator.
+fake AWS key, so `dyn.honeytoken_exfil` alone reaches the block threshold. Evidence shows
+which token leaked and where, with the value redacted.
+
+**When it runs.** Dynamic analysis is expensive, so it is policy-driven: it is queued
+after static analysis when the version has an install script or its static score is at
+least 40 (warn), and only when `PACKSENTINEL_SANDBOX_ENABLED` is set. Its findings replace
+any earlier dynamic findings for that analysis and the score is recomputed. If no safe
+runtime is available (`dynamic_status = unavailable`) or the run fails (`error`), the
+static verdict stands and the report says behavior was not checked; a scan treats the
+item as pending while the run is queued.
 
 ## Scoring
 

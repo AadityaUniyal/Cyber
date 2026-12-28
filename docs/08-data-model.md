@@ -78,7 +78,9 @@ erDiagram
 | baseline_version | text null | release the diff rules compared against (M4) |
 | diff_summary | jsonb null | before/after summary for the dashboard: capabilities, install scripts, dependencies, maintainers, size, provenance (M5) |
 | external_label | enum null | e.g. `malicious` from OSV `MAL-` (planned) |
-| dynamic_ran | bool | (planned, M6) |
+| dynamic_status | text null | `queued`, `done`, `error` or `unavailable`; null when the sandbox was not needed (M7) |
+| dynamic_runtime | text null | container runtime used, e.g. `runsc`, or `runc weak` for demo fixtures (M7) |
+| dynamic_detail | text null | short reason when the run failed or was refused (M7) |
 | started_at / finished_at | timestamptz | |
 | | | unique (`package_version_id`, `analyzer_version`, `ruleset_hash`) |
 

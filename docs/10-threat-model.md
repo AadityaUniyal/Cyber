@@ -52,6 +52,20 @@ On Windows with Docker Desktop, gVisor is not available. The local sandbox profi
 sandbox host. The evaluation harness must refuse to run samples when the sandbox runtime
 is not `runsc` unless an explicit, logged override flag is set.
 
+As implemented (M7), the runner refuses `runc` unless `PACKSENTINEL_SANDBOX_ALLOW_WEAK_RUNTIME`
+is set **and** the package belongs to the demo registry scope (`@packsentinel-demo`); the
+setting is refused in production. The weak runtime is recorded on the analysis.
+
+Known limitations of the M7 sandbox:
+
+- **TLS inspection is visible.** The sandbox sets `NODE_TLS_REJECT_UNAUTHORIZED=0` so the
+  sinkhole can read HTTPS payloads. A package can check this and stay quiet (T12).
+- **The local demo mounts the Docker socket.** `compose.sandbox.yaml` gives the sandbox
+  worker the host's Docker socket, which is root on the host. It is for development
+  only; a deployment runs the sandbox worker on its own host (T1, T2).
+- **One install, one import.** Payloads behind a timer, a date check or a specific code
+  path are not triggered (T12).
+
 ## Security checklist for each milestone
 
 - [ ] New endpoint has an authorization test (wrong org → 404, missing scope → 403).

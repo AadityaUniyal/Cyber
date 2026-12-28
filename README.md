@@ -11,11 +11,12 @@ runner and returns `allow`, `warn` or `block`, with the evidence behind the verd
 [![CI](https://github.com/AadityaUniyal/Cyber/actions/workflows/ci.yml/badge.svg)](https://github.com/AadityaUniyal/Cyber/actions/workflows/ci.yml)
 [![Security](https://github.com/AadityaUniyal/Cyber/actions/workflows/security.yml/badge.svg)](https://github.com/AadityaUniyal/Cyber/actions/workflows/security.yml)
 
-> **Status:** M6 (CI gate) complete. `packsentinel scan` checks every package a
+> **Status:** M7 (dynamic sandbox) complete. `packsentinel scan` checks every package a
 > `package-lock.json` installs, and a GitHub Action posts the result on the pull
 > request and fails the check on block. The [demo](examples/demo-gate/) shows a hijacked
 > release being blocked. The dashboard at http://localhost:3000 explains each verdict.
-> The dynamic sandbox (M7) comes next.
+> The dynamic sandbox (M7) installs risky packages in an isolated container seeded with
+> fake credentials and flags any that send them out.
 
 ## How it works
 
@@ -108,7 +109,7 @@ plan and roadmap, plus the [architecture decision records](docs/adr/).
 | M4 | Metadata and diff analysis ✅ |
 | M5 | Scoring and dashboard lookup ✅ |
 | M6 | CLI, scans API, GitHub Action ✅ |
-| M7 | Dynamic sandbox |
+| M7 | Dynamic sandbox ✅ |
 | M8 | Evaluation report |
 | M9 | Hardening and v1.0 |
 

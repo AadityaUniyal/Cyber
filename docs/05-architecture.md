@@ -110,8 +110,9 @@ docs/
 ## Deployment views
 
 **Local development:** `docker compose up` runs API, worker, web, Postgres, Redis and SeaweedFS (S3).
-Dynamic analysis is disabled or runs in a weak local profile that is **not safe for real
-malware**.
+Dynamic analysis is off by default. `compose.sandbox.yaml` adds a sandbox worker in a weak
+local profile (runc, Docker socket mounted) that is **not safe for real malware** and is
+allowed only for the `@packsentinel-demo` fixtures.
 
 **Demo deployment:** one VM for the control plane plus a second, isolated Linux VM for
 the sandbox worker (gVisor `runsc`, egress only to a DNS sinkhole / logging proxy). The two

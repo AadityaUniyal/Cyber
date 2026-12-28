@@ -32,6 +32,25 @@ uv run packsentinel scan examples/demo-gate/lockfiles/hijack/package-lock.json \
 `--registry-host localhost` tells the CLI that tarballs resolved from the local
 registry count as registry packages. Otherwise they are reported as unverifiable.
 
+## Add the sandbox
+
+`compose.sandbox.yaml` adds a sandbox worker that installs and imports risky versions in
+an isolated container with fake credentials and a sinkhole as its only network peer:
+
+```bash
+docker compose -f compose.yaml -f compose.demo.yaml -f compose.sandbox.yaml up -d --build
+python examples/demo-gate/publish.py
+curl -X POST http://localhost:8000/api/v1/packages/npm/@packsentinel-demo/text-utils/1.0.1/analyze
+```
+
+A minute later the report for text-utils 1.0.1 shows `dyn.honeytoken_exfil`: its
+`postinstall` sent a planted fake token to the sinkhole. Version 1.0.0 has no install
+script and a low score, so it is not sandboxed.
+
+This overlay is for development only. The sandbox worker drives the host's Docker daemon
+through its socket, and it may use runc instead of gVisor, but only for the
+`@packsentinel-demo` fixtures. Never point it at real malware.
+
 ## How the demo registry is fenced off
 
 - The worker fetches only packages in `PACKSENTINEL_DEV_REGISTRY_SCOPE`
