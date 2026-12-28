@@ -1,0 +1,52 @@
+# Dynamic sandbox demo (docs/adr/0004). Layer it on the CI-gate demo:
+#   docker compose -f compose.yaml -f compose.demo.yaml -f compose.sandbox.yaml up -d --build
+#
+# DEVELOPMENT ONLY. The sandbox worker drives the host's Docker daemon through its
+# socket, which is root on the host. It is allowed the weak runc runtime, and only for
+# the harmless @packsentinel-demo fixtures served by the demo registry; every other
+# package still needs gVisor (runsc). Production refuses SANDBOX_ALLOW_WEAK_RUNTIME.
+# Real malware runs only on an isolated Linux host with runsc installed.
+
+x-sandbox-env: &sandbox-env
+  PACKSENTINEL_SANDBOX_ENABLED: "true"
+  PACKSENTINEL_SANDBOX_ALLOW_WEAK_RUNTIME: "true"
+
+services:
+  # Build-only services: they tag the images the runner starts, then exit.
+  sandbox-image:
+    build: { context: ., dockerfile: sandbox/npm/Dockerfile }
+    image: packsentinel-sandbox-npm
+    entrypoint: ["true"]
+    restart: "no"
+
+  sinkhole-image:
+    build: { context: ., dockerfile: sandbox/sinkhole/Dockerfile }
+    image: packsentinel-sinkhole
+    entrypoint: ["true"]
+    restart: "no"
+
+  worker:
+    environment: *sandbox-env
+
+  sandbox-worker:
+    build: { context: ., dockerfile: infra/docker/python.Dockerfile, target: sandbox-worker }
+    environment:
+      <<: *sandbox-env
+      PACKSENTINEL_ENVIRONMENT: development
+      PACKSENTINEL_DATABASE_URL: postgresql+psycopg://packsentinel:packsentinel@postgres:5432/packsentinel
+      PACKSENTINEL_REDIS_URL: redis://redis:6379/0
+      PACKSENTINEL_S3_ENDPOINT_URL: http://objectstore:8333
+      PACKSENTINEL_S3_ACCESS_KEY: packsentinel
+      PACKSENTINEL_S3_SECRET_KEY: packsentinel-dev-secret
+      PACKSENTINEL_DEV_REGISTRY_URL: http://verdaccio:4873
+    # The socket is owned by root, so this worker runs as root. It parses no archives
+    # itself: the tarball goes straight to the sandbox on stdin.
+    user: "0"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      objectstore: { condition: service_started }
+      sandbox-image: { condition: service_completed_successfully }
+      sinkhole-image: { condition: service_completed_successfully }

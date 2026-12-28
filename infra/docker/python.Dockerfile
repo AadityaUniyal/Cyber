@@ -37,3 +37,12 @@ USER packsentinel
 
 EXPOSE 8000
 CMD ["uvicorn", "packsentinel_api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+# Sandbox worker (compose.sandbox.yaml): the same image plus the Docker CLI, which the
+# runner uses to start each isolated sandbox. Build with --target sandbox-worker.
+FROM runtime AS sandbox-worker
+COPY --from=docker:28-cli /usr/local/bin/docker /usr/local/bin/docker
+CMD ["celery", "-A", "packsentinel_worker.celery_app", "worker", "-Q", "dynamic", "--concurrency", "1", "--loglevel=INFO"]
+
+# Default target: api, worker and cli.
+FROM runtime AS app
