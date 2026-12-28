@@ -1,0 +1,60 @@
+# 10 · Threat Model (of PackSentinel itself)
+
+A tool that downloads and runs malware is itself a target. This page applies STRIDE to
+PackSentinel. Every mitigation here should become a test, a config check or a code-review
+item.
+
+## Assets
+
+1. Org data: which packages each project uses (reveals tech stack), scan history, policies.
+2. Credentials: API keys, session cookies, database and object-storage credentials.
+3. Integrity of verdicts: an attacker who can turn `block` into `allow` defeats the product.
+4. The analysis infrastructure: hosts that execute untrusted code.
+
+## Trust boundaries
+
+```mermaid
+flowchart LR
+  U[Users / CI] -- TB1: internet --> API
+  API -- TB2 --> DB[(Postgres)]
+  API -- TB2 --> Q[(Redis)]
+  Q -- TB3 --> W[Static workers<br/>parse untrusted archives]
+  Q -- TB4: separate host --> S[Sandbox<br/>executes untrusted code]
+  W -- TB5 --> REG[(Public registry)]
+  S -. egress only to sinkhole .-> SINK[DNS sinkhole + logger]
+```
+
+TB4 is the most important boundary in the system.
+
+## STRIDE analysis
+
+| # | Threat | Category | Where | Mitigation |
+|---|--------|----------|-------|------------|
+| T1 | Malicious package escapes the sandbox and takes over the host | Elevation | Sandbox | gVisor `runsc`; non-root user; `--cap-drop=ALL`; `no-new-privileges`; seccomp; read-only root FS; no host mounts; CPU/memory/pids/time limits; dedicated VM rebuilt regularly |
+| T2 | Sandbox reaches internal services (DB, Redis, cloud metadata `169.254.169.254`) | Elevation / Info disclosure | Sandbox network | Separate host and network; egress only to the sinkhole; block metadata IPs; no secrets in the sandbox environment, only honeytokens |
+| T3 | Archive attacks: path traversal ("zip slip"), symlinks, tar/zip bombs, huge files | Tampering / DoS | Static workers | Extract with a safe extractor: reject absolute paths, `..`, symlinks and hard links; cap total size, file count and per-file size; extract into a per-job temp dir |
+| T4 | Analyzer DoS with pathological inputs (huge minified files, regex blowup) | DoS | Static workers | Per-file size limits, Semgrep/YARA timeouts, job time limits, worker memory limits |
+| T5 | Stored XSS through package content (README, file names, evidence snippets) shown in the dashboard | Tampering | Web | Treat all package-derived text as untrusted; React escaping only, no `dangerouslySetInnerHTML`; render README as escaped text or sanitized Markdown; strict CSP |
+| T6 | SSRF through user-provided package names or registry URLs | Info disclosure | Fetcher | Only allow-listed registry hosts; validate names against the ecosystem's grammar; never fetch arbitrary URLs from tarball metadata |
+| T7 | Cache poisoning: different bytes served under the same name@version | Tampering | Fetcher / cache | Verify registry SHA-512; cache key includes the integrity hash |
+| T8 | Stolen CI API key used to change policy or add allowlist entries | Elevation | API | Scoped keys (CI keys get `scan:write` only); keys stored hashed; expiry; revocation; audit log |
+| T9 | Brute force / credential stuffing on login | Spoofing | API | Rate limiting, lockout with backoff, strong password hashing (Argon2id), optional SSO |
+| T10 | Cross-org data access (IDOR) | Info disclosure | API | Every query scoped by `org_id` from the authenticated principal; authorization tests per endpoint |
+| T11 | Override abuse hides a malicious package | Repudiation / Tampering | API | Overrides require a reason and an expiry, are pinned to version + hash, and are audit-logged |
+| T12 | Evasion: package detects the sandbox or delays its payload | Tampering (of verdict) | Detection | Realistic environment, honeytokens, combine static + diff signals; documented as a known limitation |
+| T13 | PackSentinel's own dependencies are compromised | All | Build | Lockfiles with hashes, Dependabot, dependency review in CI, run PackSentinel on its own lockfile |
+| T14 | Secrets committed to the repo | Info disclosure | Repo | `.gitignore`, `.env.example` only, gitleaks in CI |
+
+## Local development warning
+
+On Windows with Docker Desktop, gVisor is not available. The local sandbox profile is for
+**benign test fixtures only**. Real malware samples are only opened on the isolated Linux
+sandbox host. The evaluation harness must refuse to run samples when the sandbox runtime
+is not `runsc` unless an explicit, logged override flag is set.
+
+## Security checklist for each milestone
+
+- [ ] New endpoint has an authorization test (wrong org → 404, missing scope → 403).
+- [ ] New input is validated by a Pydantic schema with size limits.
+- [ ] New UI that shows package data has an XSS test fixture.
+- [ ] CI security jobs (Semgrep, gitleaks, dependency review) pass.
