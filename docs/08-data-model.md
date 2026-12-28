@@ -79,8 +79,8 @@ erDiagram
 | diff_summary | jsonb null | before/after summary for the dashboard: capabilities, install scripts, dependencies, maintainers, size, provenance (M5) |
 | external_label | enum null | e.g. `malicious` from OSV `MAL-` (planned) |
 | dynamic_status | text null | `queued`, `done`, `error` or `unavailable`; null when the sandbox was not needed (M7) |
-| dynamic_runtime | text null | container runtime used, e.g. `runsc`, or `runc weak` for demo fixtures (M7) |
-| dynamic_detail | text null | short reason when the run failed or was refused (M7) |
+| dynamic_runtime | text null | container runtime used: `runsc`, or `runc` for demo fixtures only (M7) |
+| dynamic_detail | text null | why the run failed or was refused, or a note that a weak runtime was used (M7) |
 | started_at / finished_at | timestamptz | |
 | | | unique (`package_version_id`, `analyzer_version`, `ruleset_hash`) |
 
