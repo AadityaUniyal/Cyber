@@ -7,6 +7,7 @@ dependencies = [
   "packsentinel-core",
   "packsentinel-api",
   "packsentinel-worker",
+  "packsentinel-cli",
 ]
 
 [dependency-groups]
@@ -22,12 +23,13 @@ dev = [
 package = false
 
 [tool.uv.workspace]
-members = ["packages/core", "apps/api", "apps/worker"]
+members = ["packages/core", "apps/api", "apps/worker", "apps/cli"]
 
 [tool.uv.sources]
 packsentinel-core = { workspace = true }
 packsentinel-api = { workspace = true }
 packsentinel-worker = { workspace = true }
+packsentinel-cli = { workspace = true }
 
 # ---------------------------------------------------------------- ruff
 [tool.ruff]

@@ -1,0 +1,1 @@
+"""PackSentinel command-line client."""
