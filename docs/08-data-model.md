@@ -35,19 +35,33 @@ erDiagram
 | first_published_at | timestamptz | |
 | | | unique (`ecosystem`, `name`) |
 
-**`package_version`**
+**`package_version`** (implemented in M2)
 | column | type | notes |
 |--------|------|-------|
 | id | uuid PK | |
 | package_id | uuid FK | |
-| version | text | |
-| integrity | text | `sha512-…` from the registry |
-| published_at | timestamptz | |
-| tarball_url | text | must be on an allow-listed registry host |
-| artifact_key | text | object-storage key (content hash) |
-| maintainers | jsonb | snapshot at publish time |
-| has_provenance | bool | |
-| | | unique (`package_id`, `version`, `integrity`) |
+| version | text | validated semver |
+| integrity | text null | `sha512-…` (or `sha1-…` for very old packages) from the registry. **Immutable once set**: a different value later is flagged as `integrity_changed` |
+| sha512 | text null | hex SHA-512 of the bytes we downloaded; the content address |
+| size_bytes | bigint null | compressed size |
+| tarball_url | text null | must be on an allow-listed registry host |
+| artifact_key | text null | object-storage key, `npm/sha512/<2 hex>/<sha512>.tgz` |
+| published_at | timestamptz null | |
+| maintainers | jsonb | maintainer **names** at publish time (emails are not stored) |
+| has_provenance | bool null | `dist.attestations` present |
+| has_install_script | bool null | `preinstall` / `install` / `postinstall` declared |
+| previous_version | text null | highest lower semver release, used by the diff analyzer |
+| file_count, unpacked_bytes | int, bigint null | from the safe extraction check |
+| ingest_status | enum | `pending`, `fetched`, `error` |
+| ingest_error | text null | stable reason code, e.g. `integrity_mismatch`, `unsafe_archive.path_traversal` |
+| ingest_detail | text null | human-readable detail, size-limited |
+| fetched_at, created_at, updated_at | timestamptz | |
+| | | unique (`package_id`, `version`) |
+
+> **Design change (M2):** the planned unique key was (`package_id`, `version`, `integrity`).
+> A row is now created as soon as analysis is requested, before the integrity is known,
+> so the key is (`package_id`, `version`) and `integrity` is write-once instead. This is
+> stricter: npm never allows a version to be re-published, so any change is suspicious.
 
 **`analysis`**
 | column | type | notes |
