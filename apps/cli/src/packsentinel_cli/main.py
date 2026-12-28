@@ -1,18 +1,23 @@
 """``packsentinel`` CLI. Exit codes follow docs/09-api-design.md:
 
-0 pass, 1 warn, 2 block, 3 error.
+0 pass, 1 warn, 2 block, 3 error. ``scan`` exits 1 on warn only with ``--strict``.
 """
 
+import os
 import time
-from enum import IntEnum
+from enum import IntEnum, StrEnum
+from pathlib import Path
 from typing import Annotated, Any
 from urllib.parse import quote
 
 import httpx
 import typer
 
+from packsentinel_cli.report import render_json, render_markdown, render_text
 from packsentinel_core import __version__
+from packsentinel_core.lockfile import DEFAULT_REGISTRY_HOSTS, LockfileError, parse_lockfile
 from packsentinel_core.packages import InvalidPackageRef, PackageRef
+from packsentinel_core.policy import Policy
 
 POLL_INTERVAL_SECONDS = 2.0
 
@@ -158,6 +163,113 @@ def analyze(
         raise typer.Exit(ExitCode.ERROR)
     verdict = analysis.get("verdict") if analysis else None
     raise typer.Exit(VERDICT_EXIT.get(verdict or "", ExitCode.ERROR))
+
+
+class Format(StrEnum):
+    TEXT = "text"
+    JSON = "json"
+    MARKDOWN = "markdown"
+
+
+def _fail(message: str) -> typer.Exit:
+    typer.secho(message, fg="red", err=True)
+    return typer.Exit(ExitCode.ERROR)
+
+
+def _load_policy(path: Path | None) -> Policy:
+    if path is None:
+        return Policy()
+    try:
+        return Policy.model_validate_json(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise _fail(f"invalid policy file {path}: {exc}") from exc
+
+
+def scan_exit_code(verdict: str, *, strict: bool) -> ExitCode:
+    if verdict == "block":
+        return ExitCode.BLOCK
+    if verdict == "warn":
+        return ExitCode.WARN if strict else ExitCode.PASS
+    if verdict == "allow":
+        return ExitCode.PASS
+    return ExitCode.ERROR  # error, or pending after the final read
+
+
+@app.command()
+def scan(
+    lockfile: Annotated[
+        Path, typer.Argument(help="Path to package-lock.json.", dir_okay=False)
+    ] = Path("package-lock.json"),
+    api_url: ApiUrl = "http://localhost:8000",
+    policy_file: Annotated[
+        Path | None, typer.Option("--policy", help="Policy JSON file.", dir_okay=False)
+    ] = None,
+    prod_only: Annotated[bool, typer.Option(help="Skip devDependencies.")] = False,
+    registry_host: Annotated[
+        list[str] | None,
+        typer.Option(help="Extra registry host whose tarballs count as registry packages."),
+    ] = None,
+    output_format: Annotated[Format, typer.Option("--format")] = Format.TEXT,
+    strict: Annotated[bool, typer.Option(help="Exit 1 when the verdict is warn.")] = False,
+    timeout: Annotated[float, typer.Option(help="Seconds to wait for analyses.")] = 300.0,
+    web_url: Annotated[
+        str, typer.Option(envvar="PACKSENTINEL_WEB_URL", help="Dashboard URL for report links.")
+    ] = "",
+    source: Annotated[str, typer.Option(hidden=True)] = "cli",
+) -> None:
+    """Check every package a lockfile installs. Exit 0 pass, 1 warn (--strict), 2 block, 3 error."""
+    policy = _load_policy(policy_file)
+    try:
+        text = lockfile.read_text(encoding="utf-8")
+        hosts = DEFAULT_REGISTRY_HOSTS | {h.lower() for h in registry_host or []}
+        lock = parse_lockfile(text, hosts)
+    except (OSError, LockfileError) as exc:
+        raise _fail(f"cannot read {lockfile}: {exc}") from exc
+    if prod_only:
+        lock = lock.production()
+
+    body = {
+        "source": source,
+        "repository": os.environ.get("GITHUB_REPOSITORY"),
+        "commit_sha": os.environ.get("GITHUB_SHA"),
+        "policy": policy.model_dump(mode="json"),
+        "packages": [
+            {"name": p.ref.name, "version": p.ref.version, "integrity": p.integrity, "dev": p.dev}
+            for p in lock.packages
+        ],
+        "unverifiable": [
+            {"name": u.name, "spec": u.spec, "reason": u.reason} for u in lock.unverifiable
+        ],
+    }
+    base = api_url.rstrip("/") + "/api/v1/scans"
+    typer.echo(f"Checking {len(lock.packages)} packages from {lockfile}...", err=True)
+    try:
+        with httpx.Client(timeout=30.0) as client:
+            response = client.post(base, json=body)
+            response.raise_for_status()
+            result: dict[str, Any] = response.json()
+            url = f"{base}/{result['id']}"
+            deadline = time.monotonic() + timeout
+            while result["counts"].get("pending") and time.monotonic() < deadline:
+                time.sleep(POLL_INTERVAL_SECONDS)
+                result = client.get(url).raise_for_status().json()
+            if result["counts"].get("pending"):
+                typer.secho(f"Timed out after {timeout:.0f}s.", fg="yellow", err=True)
+                result = client.get(url, params={"final": "true"}).raise_for_status().json()
+    except httpx.HTTPStatusError as exc:
+        detail = exc.response.text[:500]
+        raise _fail(f"API rejected the scan ({exc.response.status_code}): {detail}") from exc
+    except httpx.HTTPError as exc:
+        raise _fail(f"API request failed: {exc}") from exc
+
+    if output_format is Format.JSON:
+        typer.echo(render_json(result))
+    elif output_format is Format.MARKDOWN:
+        typer.echo(render_markdown(result, web_url), nl=False)
+    else:
+        for line, colour in render_text(result):
+            typer.secho(line, fg=colour, bold=line is not None and not line.startswith(" "))
+    raise typer.Exit(scan_exit_code(result["verdict"], strict=strict))
 
 
 if __name__ == "__main__":
