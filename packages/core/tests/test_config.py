@@ -27,3 +27,34 @@ def test_production_accepts_real_secrets() -> None:
         s3_secret_key=SecretStr("a-real-secret"),
     )
     settings.assert_safe_for_production()
+
+
+def test_dev_registry_is_off_by_default_and_normalized() -> None:
+    assert Settings(_env_file=None).dev_registry_url is None  # type: ignore[call-arg]
+    settings = Settings(_env_file=None, dev_registry_url="http://verdaccio:4873/")  # type: ignore[call-arg]
+    assert settings.dev_registry_url == "http://verdaccio:4873"
+
+
+@pytest.mark.parametrize(
+    "url", ["ftp://verdaccio", "http://user:pw@verdaccio:4873", "http://verdaccio:4873/npm"]
+)
+def test_dev_registry_must_be_a_bare_http_origin(url: str) -> None:
+    with pytest.raises(ValueError, match="dev_registry_url"):
+        Settings(_env_file=None, dev_registry_url=url)  # type: ignore[call-arg]
+
+
+def test_dev_registry_scope_is_validated() -> None:
+    with pytest.raises(ValueError, match="scope"):
+        Settings(_env_file=None, dev_registry_scope="demo")  # type: ignore[call-arg]
+
+
+def test_production_refuses_a_dev_registry() -> None:
+    settings = Settings(  # type: ignore[call-arg]
+        _env_file=None,
+        environment=Environment.PRODUCTION,
+        database_url=SecretStr("postgresql+psycopg://u:strong@db/ps"),
+        s3_secret_key=SecretStr("a-real-secret"),
+        dev_registry_url="http://verdaccio:4873",
+    )
+    with pytest.raises(RuntimeError, match="DEV_REGISTRY_URL"):
+        settings.assert_safe_for_production()

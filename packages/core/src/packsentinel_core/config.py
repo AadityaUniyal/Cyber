@@ -4,10 +4,12 @@ Secrets never have real defaults: the defaults below only work with the local
 Docker Compose stack, and ``Settings.assert_safe_for_production`` refuses them.
 """
 
+import re
 from enum import StrEnum
 from functools import lru_cache
+from urllib.parse import urlsplit
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -43,7 +45,32 @@ class Settings(BaseSettings):
     # Only these registry hosts may ever be fetched from (threat model T6: SSRF).
     allowed_registry_hosts: list[str] = Field(default_factory=lambda: ["registry.npmjs.org"])
 
+    # A local registry for the CI-gate demo (examples/demo-gate). Only packages in
+    # ``dev_registry_scope`` are fetched from it, plain HTTP and a port are allowed for its
+    # host alone, and production refuses to start with it set.
+    dev_registry_url: str | None = None
+    dev_registry_scope: str = "@packsentinel-demo"
+
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
+
+    @field_validator("dev_registry_url")
+    @classmethod
+    def _plain_origin(cls, value: str | None) -> str | None:
+        if not value:
+            return None
+        parts = urlsplit(value)
+        if parts.scheme not in {"http", "https"} or not parts.hostname:
+            raise ValueError("dev_registry_url must be an http(s) URL")
+        if parts.username or parts.password or parts.path not in {"", "/"}:
+            raise ValueError("dev_registry_url must be a bare origin, e.g. http://verdaccio:4873")
+        return value.rstrip("/")
+
+    @field_validator("dev_registry_scope")
+    @classmethod
+    def _scope(cls, value: str) -> str:
+        if not re.fullmatch(r"@[a-z0-9][a-z0-9._-]*", value):
+            raise ValueError("dev_registry_scope must look like @scope")
+        return value
 
     def assert_safe_for_production(self) -> None:
         """Fail fast if production is started with development credentials."""
@@ -54,6 +81,8 @@ class Settings(BaseSettings):
             problems.append("PACKSENTINEL_DATABASE_URL uses the development default")
         if self.s3_secret_key.get_secret_value() == _DEV_S3_SECRET:
             problems.append("PACKSENTINEL_S3_SECRET_KEY uses the development default")
+        if self.dev_registry_url:
+            problems.append("PACKSENTINEL_DEV_REGISTRY_URL must not be set in production")
         if problems:
             raise RuntimeError("Unsafe production configuration: " + "; ".join(problems))
 
