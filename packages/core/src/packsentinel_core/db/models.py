@@ -139,6 +139,8 @@ class Analysis(Base):
     verdict: Mapped[Verdict | None] = mapped_column(_str_enum(Verdict))
     error: Mapped[str | None] = mapped_column(String(64))
     truncated: Mapped[bool] = mapped_column(Boolean, default=False)
+    # The release the diff rules compared against; null when there was none to compare.
+    baseline_version: Mapped[str | None] = mapped_column(String(256))
     started_at: Mapped[datetime] = mapped_column(server_default=func.now())
     finished_at: Mapped[datetime | None]
 
