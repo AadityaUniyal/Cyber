@@ -59,12 +59,15 @@ NETWORK_SEND = re.compile(
     r"|\bfetch\s*\(|\baxios\b|\bXMLHttpRequest\b|\bnew\s+WebSocket\s*\("
     r"|\brequire\(\s*['\"](?:request|got|node-fetch|undici)['\"]\s*\)"
 )
-ENV_SERIALIZED = re.compile(r"JSON\.stringify\(\s*process\.env\s*[,)]")
+ENV_SERIALIZED = re.compile(
+    r"JSON\.stringify\(\s*process\.env\s*[,)]"
+    r"|JSON\.stringify\(\s*\{\s*\.\.\.\s*process\.env\b"
+)
+# Copying the environment (``{ ...process.env, X: 1 }``, ``Object.assign({}, process.env)``)
+# is how code passes it to a child process, so only walking over every key counts here.
 ENV_ENUMERATED = re.compile(
     r"Object\.(?:keys|entries|values)\(\s*process\.env\s*\)"
     r"|for\s*\(\s*(?:const|let|var)\s+\w+\s+in\s+process\.env\s*\)"
-    r"|\.\.\.\s*process\.env\b"
-    r"|Object\.assign\(\s*\{\s*\}\s*,\s*process\.env\s*\)"
 )
 
 
