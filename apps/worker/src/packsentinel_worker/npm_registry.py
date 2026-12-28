@@ -2,7 +2,8 @@
 
 Security properties (docs/10-threat-model.md):
 * Only HTTPS URLs on allow-listed hosts are fetched, including tarball URLs taken from
-  registry metadata (T6, SSRF).
+  registry metadata (T6, SSRF). The one exception is the local demo registry
+  (``insecure_dev``), which may use plain HTTP and a port, but only on its own origin.
 * Response sizes are capped while streaming, before anything is parsed or stored (T4).
 * Tarballs are verified against the registry's integrity hash before use (T7).
 """
@@ -93,17 +94,29 @@ class NpmRegistry:
     client: httpx.Client
     base_url: str = "https://registry.npmjs.org"
     allowed_hosts: Iterable[str] = field(default_factory=lambda: ["registry.npmjs.org"])
+    # Demo only: accept exactly base_url's scheme, host and port, HTTP included.
+    insecure_dev: bool = False
 
     def __post_init__(self) -> None:
         self._allowed = frozenset(h.lower() for h in self.allowed_hosts)
+        base = urlsplit(self.base_url)
+        self._dev_origin = (
+            (base.scheme, (base.hostname or "").lower(), base.port) if self.insecure_dev else None
+        )
         self._check_url(self.base_url)
 
     # ----------------------------------------------------------------- helpers
     def _check_url(self, url: str) -> None:
         parts = urlsplit(url)
+        if parts.username or parts.password:
+            raise RegistryError("disallowed_url", url[:200])
+        if self._dev_origin is not None:
+            if (parts.scheme, (parts.hostname or "").lower(), parts.port) != self._dev_origin:
+                raise RegistryError("disallowed_url", url[:200])
+            return
         if parts.scheme != "https" or (parts.hostname or "").lower() not in self._allowed:
             raise RegistryError("disallowed_url", url[:200])
-        if parts.username or parts.password or parts.port not in (None, 443):
+        if parts.port not in (None, 443):
             raise RegistryError("disallowed_url", url[:200])
 
     def _stream_limited(self, url: str, limit: int, sink: _Sink) -> int:

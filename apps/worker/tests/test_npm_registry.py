@@ -171,3 +171,26 @@ def test_integrity_parsing_rejects_garbage() -> None:
     for bad in ["md5-abc", "sha512", "sha512-!!notbase64!!"]:
         with pytest.raises(RegistryError):
             Integrity.parse(bad)
+
+
+def test_insecure_dev_registry_accepts_only_its_own_origin() -> None:
+    reg = NpmRegistry(
+        client=httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(404))),
+        base_url="http://verdaccio:4873",
+        insecure_dev=True,
+    )
+    reg._check_url("http://verdaccio:4873/@packsentinel-demo/a/-/a-1.0.0.tgz")
+    for url in [
+        "http://verdaccio:4874/a.tgz",  # other port
+        "https://verdaccio:4873/a.tgz",  # other scheme
+        "http://registry.npmjs.org/a.tgz",  # other host
+        "http://169.254.169.254/latest/meta-data/",
+        "http://u:p@verdaccio:4873/a.tgz",
+    ]:
+        with pytest.raises(RegistryError, match="disallowed_url"):
+            reg._check_url(url)
+
+
+def test_plain_registry_still_refuses_http_even_on_an_allowed_host() -> None:
+    with pytest.raises(RegistryError, match="disallowed_url"):
+        NpmRegistry(client=httpx.Client(), base_url="http://registry.npmjs.org")

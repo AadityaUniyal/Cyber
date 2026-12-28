@@ -26,17 +26,32 @@ class WorkerDeps:
     registry: NpmRegistry
     store: ArtifactStore
     ruleset: Ruleset
+    dev_registry: NpmRegistry | None = None
+    dev_scope: str = ""
+
+    def registry_for(self, ref: PackageRef) -> NpmRegistry:
+        """The demo scope comes from the local demo registry, everything else from npm."""
+        if self.dev_registry and ref.name.startswith(f"{self.dev_scope}/"):
+            return self.dev_registry
+        return self.registry
 
 
 @lru_cache
 def get_deps() -> WorkerDeps:
     settings = get_settings()
     client = httpx.Client(timeout=httpx.Timeout(30.0, connect=10.0), follow_redirects=False)
+    dev_registry = None
+    if settings.dev_registry_url:
+        dev_registry = NpmRegistry(
+            client=client, base_url=settings.dev_registry_url, insecure_dev=True
+        )
     return WorkerDeps(
         sessions=make_session_factory(settings),
         registry=NpmRegistry(client=client, allowed_hosts=settings.allowed_registry_hosts),
         store=S3ArtifactStore.from_settings(settings),
         ruleset=load_ruleset(),
+        dev_registry=dev_registry,
+        dev_scope=settings.dev_registry_scope,
     )
 
 
@@ -55,7 +70,7 @@ def ingest(self: Any, ref_text: str, fetch_previous: bool = True) -> dict[str, A
             version = ingest_package_version(
                 ref,
                 session=session,
-                registry=deps.registry,
+                registry=deps.registry_for(ref),
                 store=deps.store,
                 final_attempt=self.request.retries >= self.max_retries,
             )
@@ -77,7 +92,7 @@ def ingest(self: Any, ref_text: str, fetch_previous: bool = True) -> dict[str, A
         prev_ref = PackageRef(ref.ecosystem, ref.name, previous)
         with deps.sessions() as session:
             ingest_package_version(
-                prev_ref, session=session, registry=deps.registry, store=deps.store
+                prev_ref, session=session, registry=deps.registry_for(prev_ref), store=deps.store
             )
 
     if fetch_previous and analyzable:
