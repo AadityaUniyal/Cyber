@@ -1,0 +1,11 @@
+{
+  "name": "@packsentinel-demo/greet",
+  "version": "1.0.0",
+  "description": "Demo fixture: says hello.",
+  "main": "index.js",
+  "license": "MIT",
+  "repository": "github:AadityaUniyal/Cyber",
+  "dependencies": {
+    "@packsentinel-demo/text-utils": "^1.0.0"
+  }
+}

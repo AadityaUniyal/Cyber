@@ -1,0 +1,49 @@
+# CI gate demo
+
+Shows the M6 exit criterion end to end: a pull request whose lockfile pulls in a
+hijacked release is blocked, and the same project with the previous release passes.
+
+Nothing here is real malware. The fixtures live in a private scope
+(`@packsentinel-demo`) on a throwaway local registry, and the "hijacked" release
+only imitates the shape of a real attack: an install hook that serializes the
+environment and posts it to `collector.invalid`. The `.invalid` domain is reserved
+and never resolves. PackSentinel reads the files and never installs or runs them.
+
+| Fixture | What it is | Expected |
+|---|---|---|
+| `@packsentinel-demo/greet@1.0.0` | Harmless, depends on text-utils | allow |
+| `@packsentinel-demo/text-utils@1.0.0` | Harmless string helper | allow |
+| `@packsentinel-demo/text-utils@1.0.1` | Same code plus a new `postinstall` that harvests the environment | block |
+
+`lockfiles/clean` installs text-utils 1.0.0. `lockfiles/hijack` installs 1.0.1.
+
+## Run it
+
+```bash
+docker compose -f compose.yaml -f compose.demo.yaml up -d --build
+python examples/demo-gate/publish.py          # publish fixtures to http://localhost:4873
+
+uv run packsentinel scan examples/demo-gate/lockfiles/clean/package-lock.json \
+  --registry-host localhost                   # exit 0
+uv run packsentinel scan examples/demo-gate/lockfiles/hijack/package-lock.json \
+  --registry-host localhost                   # exit 2, blocked
+```
+
+`--registry-host localhost` tells the CLI that tarballs resolved from the local
+registry count as registry packages. Otherwise they are reported as unverifiable.
+
+## How the demo registry is fenced off
+
+- The worker fetches only packages in `PACKSENTINEL_DEV_REGISTRY_SCOPE`
+  (default `@packsentinel-demo`) from `PACKSENTINEL_DEV_REGISTRY_URL`. Everything
+  else still comes from registry.npmjs.org over HTTPS.
+- That registry client accepts exactly its own scheme, host and port, so plain HTTP
+  never reaches any other host, including tarball URLs taken from its metadata.
+- The API and workers refuse to start in production with a dev registry set.
+- Verdaccio has no uplinks, so it never proxies the public registry.
+
+## Reproducible lockfiles
+
+`publish.py` builds tarballs with fixed timestamps and owners, so their integrity
+hashes never change. CI runs `publish.py --lockfiles-only` and fails if the
+committed lockfiles differ.

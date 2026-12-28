@@ -1,0 +1,11 @@
+{
+  "name": "@packsentinel-demo/text-utils",
+  "version": "1.0.1",
+  "description": "Demo fixture: a small, harmless string helper.",
+  "main": "index.js",
+  "license": "MIT",
+  "repository": "github:AadityaUniyal/Cyber",
+  "scripts": {
+    "postinstall": "node setup.js"
+  }
+}
