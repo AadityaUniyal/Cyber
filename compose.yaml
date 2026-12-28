@@ -1,0 +1,75 @@
+# Local development stack (NFR-11: one command).
+#   docker compose up --build
+#
+# Credentials here are development defaults only; production refuses them
+# (see packages/core/src/packsentinel_core/config.py).
+
+x-python-env: &python-env
+  PACKSENTINEL_ENVIRONMENT: development
+  PACKSENTINEL_DATABASE_URL: postgresql+asyncpg://packsentinel:packsentinel@postgres:5432/packsentinel
+  PACKSENTINEL_REDIS_URL: redis://redis:6379/0
+  PACKSENTINEL_S3_ENDPOINT_URL: http://objectstore:8333
+  PACKSENTINEL_S3_ACCESS_KEY: packsentinel
+  PACKSENTINEL_S3_SECRET_KEY: packsentinel-dev-secret
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: packsentinel
+      POSTGRES_PASSWORD: packsentinel
+      POSTGRES_DB: packsentinel
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: [postgres-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U packsentinel -d packsentinel"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports: ["127.0.0.1:6379:6379"]
+    volumes: [redis-data:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  objectstore:
+    # S3-compatible storage for package artifacts (docs/adr/0007).
+    image: chrislusf/seaweedfs:latest
+    command: ["server", "-dir=/data", "-s3", "-s3.port=8333", "-s3.config=/etc/seaweedfs/s3.json"]
+    ports: ["127.0.0.1:8333:8333"]
+    volumes:
+      - objectstore-data:/data
+      - ./infra/seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
+
+  api:
+    build: { context: ., dockerfile: infra/docker/python.Dockerfile }
+    environment: *python-env
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  worker:
+    build: { context: ., dockerfile: infra/docker/python.Dockerfile }
+    command: ["celery", "-A", "packsentinel_worker.celery_app", "worker", "-Q", "fetch,analyze", "--loglevel=INFO"]
+    environment: *python-env
+    depends_on:
+      redis: { condition: service_healthy }
+
+  web:
+    build: { context: ., dockerfile: infra/docker/web.Dockerfile }
+    environment:
+      PACKSENTINEL_API_URL: http://api:8000
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [api]
+
+volumes:
+  postgres-data:
+  redis-data:
+  objectstore-data:
