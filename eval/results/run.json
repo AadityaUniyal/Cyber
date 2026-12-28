@@ -1,0 +1,9 @@
+{
+ "generated_at": "2026-12-28T20:13:29+00:00",
+ "engine_version": "0.2.0",
+ "ruleset_hash": "08dd0ee1ad2115441ff70ac0c8da62221755b84019cc8985ef4e487978ef69e5",
+ "frozen_ruleset": "08dd0ee1ad2115441ff70ac0c8da62221755b84019cc8985ef4e487978ef69e5",
+ "popular_frozen_at": "2026-12-28T19:36:47+00:00",
+ "popular_source": "npm-high-impact@1.14.0 topDownload, first 500",
+ "samples": 500
+}

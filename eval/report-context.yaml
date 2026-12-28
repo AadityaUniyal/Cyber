@@ -1,0 +1,30 @@
+# Human-written context merged into REPORT.md. Keep it factual.
+caveats:
+  - >-
+    This run measures false positives only. Every sample is a popular, presumed-benign
+    package, so recall, precision and F1 print as n/a. Recall on real malicious packages
+    needs the isolated Linux host (docs/10, docs/11) and the external loader in
+    eval/src/packsentinel_eval/external.py.
+  - >-
+    "Benign" is assumed, not verified. Both flagged packages were read by hand (see the
+    failure analysis); neither turned out to be malicious.
+  - >-
+    Popular packages are the easiest benign set: well maintained, often with years of
+    history, so the established-package dampener applies to most. A random sample of
+    recently published packages would likely show a higher false-positive rate.
+  - >-
+    The ruleset was frozen (tag ruleset-v1.0) before this run and was not changed after
+    seeing the results.
+  - >-
+    Scan time has a long tail: 36 of 500 releases took over 10 s and 8 over 60 s (the
+    slowest, lucide-react, 182 s on a Windows laptop). The worker's soft limit is 240 s,
+    so the slowest packages are near it on slower hardware. See the latency table.
+  - >-
+    The typosquat list is built from the same popularity ranking as this set, so
+    meta.typosquat cannot fire on these exact names by design.
+not_measured:
+  - Recall on real malware (RQ1) and real hijack pairs (RQ3 on malicious updates).
+  - Dynamic analysis (the sandbox); the CI demo gate covers one fixture end to end.
+  - npm audit / OSV-Scanner at publish time and GuardDog baselines.
+  - A random sample of recently published packages.
+  - Cached API lookup latency and CPU cost per package.

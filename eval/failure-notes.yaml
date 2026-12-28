@@ -1,0 +1,14 @@
+# One line per false positive or false negative, written after reading the findings.
+# Categories are reused across runs so they can be counted.
+"npm:vite@8.4.6":
+  category: bundled toolchain
+  reason: >-
+    One large bundle holds the debug library's DEBUG_* env scan, a list of config file
+    names that includes .npmrc, a new Function template and a base64 WebAssembly blob.
+    All long-standing; the established-package dampener applied. Warn, not block.
+"npm:pnpm@12.31.0":
+  category: legitimate installer
+  reason: >-
+    The package manager's own preinstall setup script spawns processes, and .npmrc
+    appears in a code comment about signature checks. Same behavior as the previous
+    release, so the dampener applied. Warn, not block.
