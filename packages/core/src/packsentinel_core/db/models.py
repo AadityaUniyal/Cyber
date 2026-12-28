@@ -143,6 +143,11 @@ class Analysis(Base):
     baseline_version: Mapped[str | None] = mapped_column(String(256))
     # Human-readable before/after summary for the diff view (packsentinel_rules.diff_rules).
     diff_summary: Mapped[dict[str, Any] | None]
+    # Dynamic analysis (sandbox). Null when it was not needed or the sandbox is disabled;
+    # otherwise queued, done, error or unavailable. A failed sandbox run is never "clean".
+    dynamic_status: Mapped[str | None] = mapped_column(String(16))
+    dynamic_runtime: Mapped[str | None] = mapped_column(String(16))  # runsc, or runc (demo)
+    dynamic_detail: Mapped[str | None] = mapped_column(String(200))
     started_at: Mapped[datetime] = mapped_column(server_default=func.now())
     finished_at: Mapped[datetime | None]
 
