@@ -227,7 +227,12 @@ def _item_out(
     item: ScanItem, analysis: Analysis | None, policy: Policy, now: datetime, final: bool
 ) -> ScanItemOut:
     pv = item.package_version
-    done = analysis is not None and analysis.status is AnalysisStatus.DONE
+    # A queued sandbox run can still raise the score, so the item waits for it.
+    done = (
+        analysis is not None
+        and analysis.status is AnalysisStatus.DONE
+        and analysis.dynamic_status != "queued"
+    )
     failed = pv.ingest_status is IngestStatus.ERROR or (
         analysis is not None and analysis.status is AnalysisStatus.ERROR
     )

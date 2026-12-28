@@ -66,6 +66,10 @@ class AnalysisOut(BaseModel):
     truncated: bool
     baseline_version: str | None  # release the diff rules compared against
     diff: dict[str, Any] | None  # before/after summary for the diff view
+    # Sandbox run: null (not needed or sandbox disabled), queued, done, error, unavailable.
+    dynamic_status: str | None
+    dynamic_runtime: str | None
+    dynamic_detail: str | None
     started_at: datetime
     finished_at: datetime | None
     findings: list[FindingOut]
@@ -97,6 +101,9 @@ class AnalysisOut(BaseModel):
             truncated=row.truncated,
             baseline_version=row.baseline_version,
             diff=row.diff_summary,
+            dynamic_status=row.dynamic_status,
+            dynamic_runtime=row.dynamic_runtime,
+            dynamic_detail=row.dynamic_detail,
             started_at=row.started_at,
             finished_at=row.finished_at,
             findings=findings,

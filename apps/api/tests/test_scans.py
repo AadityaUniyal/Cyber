@@ -195,3 +195,16 @@ def test_bad_input_is_rejected(client: TestClient) -> None:
 def test_unknown_scan_is_404(client: TestClient) -> None:
     missing = "00000000-0000-0000-0000-000000000000"
     assert client.get(f"{URL}/{missing}").status_code == 404
+
+
+def test_queued_sandbox_run_keeps_the_item_pending(client: TestClient, db_path: Path) -> None:
+    scan = client.post(URL, json={"packages": [pkg("hooked", "1.0.0")]}).json()
+    finish(db_path, "hooked", "1.0.0", score=15)
+    with Session(create_engine(f"sqlite:///{db_path.as_posix()}")) as session:
+        session.scalars(select(Analysis)).one().dynamic_status = "queued"
+        session.commit()
+    assert client.get(f"{URL}/{scan['id']}").json()["verdict"] == "pending"
+    with Session(create_engine(f"sqlite:///{db_path.as_posix()}")) as session:
+        session.scalars(select(Analysis)).one().dynamic_status = "done"
+        session.commit()
+    assert client.get(f"{URL}/{scan['id']}").json()["verdict"] == "allow"
