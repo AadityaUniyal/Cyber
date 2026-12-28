@@ -11,6 +11,7 @@ members = [
     "packsentinel-api",
     "packsentinel-cli",
     "packsentinel-core",
+    "packsentinel-rules",
     "packsentinel-worker",
     "packsentinel-workspace",
 ]
@@ -1044,6 +1045,21 @@ requires-dist = [
 ]
 
 [[package]]
+name = "packsentinel-rules"
+version = "0.1.0"
+source = { editable = "packages/rules" }
+dependencies = [
+    { name = "packsentinel-core" },
+    { name = "pyyaml" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "packsentinel-core", editable = "packages/core" },
+    { name = "pyyaml", specifier = ">=6.0" },
+]
+
+[[package]]
 name = "packsentinel-worker"
 version = "0.1.0"
 source = { editable = "apps/worker" }
@@ -1070,6 +1086,7 @@ dependencies = [
     { name = "packsentinel-api" },
     { name = "packsentinel-cli" },
     { name = "packsentinel-core" },
+    { name = "packsentinel-rules" },
     { name = "packsentinel-worker" },
 ]
 
@@ -1088,6 +1105,7 @@ requires-dist = [
     { name = "packsentinel-api", editable = "apps/api" },
     { name = "packsentinel-cli", editable = "apps/cli" },
     { name = "packsentinel-core", editable = "packages/core" },
+    { name = "packsentinel-rules", editable = "packages/rules" },
     { name = "packsentinel-worker", editable = "apps/worker" },
 ]
 
