@@ -1,0 +1,23 @@
+id: static.exfil_endpoint
+severity: high
+weight: 25
+description: >
+  Hard-coded endpoints that attackers use to receive stolen data: Discord webhooks,
+  Telegram bot API, paste sites, request catchers, tunnelling and out-of-band
+  interaction services. Libraries that integrate with Discord build webhook URLs from
+  variables; a literal numeric webhook ID is what stealers embed.
+message: Hard-coded data exfiltration endpoint
+ignore_case: true
+patterns:
+  - discord(?:app)?\.com/api/webhooks/\d{15,}
+  - api\.telegram\.org/bot\d
+  - pastebin\.com/raw
+  - \bwebhook\.site\b
+  - \.pipedream\.net\b
+  - \.ngrok(?:-free)?\.(?:io|app|dev)\b
+  - \boast\.(?:fun|live|me|online|pro|site)\b
+  - \.burpcollaborator\.net\b
+  - \binteract\.sh\b
+  - \brequestbin\.
+  - \btransfer\.sh\b
+  - \.dnslog\.cn\b
