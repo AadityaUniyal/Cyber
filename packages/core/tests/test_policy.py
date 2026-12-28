@@ -10,6 +10,7 @@ from packsentinel_core.policy import (
     ListEntry,
     Policy,
     evaluate_item,
+    evaluate_unverifiable,
     integrity_mismatch,
     overall,
 )
@@ -127,3 +128,9 @@ def test_overall_is_the_worst_item() -> None:
     assert overall([GateVerdict.WARN, GateVerdict.PENDING]) is GateVerdict.WARN
     assert overall([GateVerdict.WARN, GateVerdict.ERROR]) is GateVerdict.ERROR
     assert overall([GateVerdict.ERROR, GateVerdict.BLOCK]) is GateVerdict.BLOCK
+
+
+def test_unverifiable_entries_warn_unless_policy_says_otherwise() -> None:
+    default = evaluate_unverifiable(Policy(), "resolved from git.example.com")
+    assert default == Decision(GateVerdict.WARN, "cannot be checked: resolved from git.example.com")
+    assert evaluate_unverifiable(Policy(on_unverifiable="block"), "x").verdict is GateVerdict.BLOCK

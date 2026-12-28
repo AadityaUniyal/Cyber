@@ -81,6 +81,8 @@ class Policy(BaseModel):
     deny: list[ListEntry] = Field(default_factory=list, max_length=MAX_LIST_ENTRIES)
     # Fail closed by default: an analysis that did not finish counts as an error.
     on_timeout: Literal["error", "warn", "allow"] = "error"
+    # Git, file and foreign-registry dependencies cannot be checked by the server.
+    on_unverifiable: Literal["block", "error", "warn", "allow"] = "warn"
 
     @model_validator(mode="after")
     def _ordered_thresholds(self) -> "Policy":
@@ -161,3 +163,7 @@ def evaluate_item(
 def overall(verdicts: Iterable[GateVerdict]) -> GateVerdict:
     """The worst item decides the scan. An empty scan passes."""
     return max(verdicts, key=_SEVERITY.__getitem__, default=GateVerdict.ALLOW)
+
+
+def evaluate_unverifiable(policy: Policy, reason: str) -> Decision:
+    return Decision(GateVerdict(policy.on_unverifiable), f"cannot be checked: {reason}")
