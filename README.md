@@ -11,7 +11,9 @@ runner and returns `allow`, `warn` or `block`, with the evidence behind the verd
 [![CI](https://github.com/AadityaUniyal/Cyber/actions/workflows/ci.yml/badge.svg)](https://github.com/AadityaUniyal/Cyber/actions/workflows/ci.yml)
 [![Security](https://github.com/AadityaUniyal/Cyber/actions/workflows/security.yml/badge.svg)](https://github.com/AadityaUniyal/Cyber/actions/workflows/security.yml)
 
-> **Status:** M1 (skeleton) complete. Services start and talk to each other; package analysis begins in M2.
+> **Status:** M2 (ingestion) complete. PackSentinel fetches npm packages, verifies their
+> integrity, stores them content-addressed and checks they unpack safely. Detection rules
+> start in M3.
 
 ## How it works
 
@@ -47,6 +49,8 @@ Requirements: Docker Desktop, [uv](https://docs.astral.sh/uv/), Node.js 22+ (wit
 docker compose up -d --build      # postgres, redis, S3 storage, api, worker, web
 curl http://localhost:8000/readyz # {"status":"ready",...}
 open http://localhost:3000        # dashboard
+
+uv run packsentinel analyze npm:left-pad@1.3.0   # fetch, verify, store, unpack-check
 ```
 
 Run the checks that CI runs:
@@ -60,9 +64,9 @@ cd apps/web && corepack pnpm install && corepack pnpm lint && corepack pnpm type
 
 | Path | What lives there |
 |------|------------------|
-| `packages/core` | Shared settings and domain types |
-| `apps/api` | FastAPI service (`/healthz`, `/readyz`) |
-| `apps/worker` | Celery workers (`fetch`, `analyze`, `dynamic` queues) |
+| `packages/core` | Shared settings, domain types, DB models and Alembic migrations |
+| `apps/api` | FastAPI service (health probes, package lookup and analyze endpoints) |
+| `apps/worker` | Celery workers: npm client, safe extractor, artifact store, ingestion |
 | `apps/cli` | `packsentinel` CLI |
 | `apps/web` | Next.js dashboard |
 | `infra/` | Dockerfiles and service config |
@@ -84,7 +88,7 @@ plan and roadmap, plus the [architecture decision records](docs/adr/).
 |-----------|-------|
 | M0 | Planning and design docs ✅ |
 | M1 | Monorepo skeleton, Docker Compose, CI ✅ |
-| M2 | npm ingestion and safe extraction |
+| M2 | npm ingestion and safe extraction ✅ |
 | M3 | Static analysis rules |
 | M4 | Metadata and diff analysis |
 | M5 | Scoring and dashboard lookup |
