@@ -96,10 +96,15 @@ def _print_analysis(analysis: dict[str, Any]) -> None:
         fg=VERDICT_COLOUR.get(verdict, "red"),
         bold=True,
     )
+    if analysis.get("baseline_version"):
+        typer.echo(f"  {'compared with':<17}{analysis['baseline_version']}")
     findings = analysis.get("findings") or []
     if not findings:
         typer.echo("  no findings")
     for f in findings:
+        if f["weight"] < 0:  # a dampener: show it, but as context rather than a warning
+            typer.secho(f"  [{'trust':<8}] {f['rule_id']:<32} {f['message']}", fg="green")
+            continue
         where = f["file_path"] or ""
         if where and f.get("line"):
             where += f":{f['line']}"

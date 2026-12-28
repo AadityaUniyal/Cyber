@@ -54,6 +54,7 @@ def mock_api(monkeypatch: pytest.MonkeyPatch, responses: list[dict[str, object]]
 
 FINDING = {
     "rule_id": "static.env_harvest",
+    "weight": 25,
     "severity": "high",
     "message": "Serializes process.env",
     "file_path": "setup.js",
@@ -138,3 +139,19 @@ def test_analyze_rejects_bad_reference_without_calling_api(monkeypatch: pytest.M
     result = runner.invoke(app, ["analyze", "npm:../../etc@1.0.0"])
     assert result.exit_code == ExitCode.ERROR
     assert calls == []
+
+
+def test_analyze_shows_baseline_and_dampeners(monkeypatch: pytest.MonkeyPatch) -> None:
+    trust = {
+        **FINDING,
+        "rule_id": "meta.established_package",
+        "weight": -15,
+        "message": "Established package",
+    }
+    data = done("allow", 10, [FINDING, trust])
+    data["analysis"]["baseline_version"] = "0.9.0"  # type: ignore[index]
+    mock_api(monkeypatch, [data])
+    result = runner.invoke(app, ["analyze", "npm:demo@1.0.0", "--api-url", "http://api.test"])
+    assert result.exit_code == ExitCode.PASS
+    assert "compared with    0.9.0" in result.stdout
+    assert "[trust   ] meta.established_package" in result.stdout
