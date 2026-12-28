@@ -38,30 +38,44 @@ YAML file and the Python rule module, so any rule change triggers re-analysis.
 
 ### Metadata signals (registry information)
 
-| Rule ID | What it detects |
-|---------|-----------------|
-| `meta.new_package` | Package first published < 7 days ago |
-| `meta.fresh_version` | Version published < 24 hours ago (feeds the cooldown policy) |
-| `meta.maintainer_change` | Maintainer set changed between this version and the previous one |
-| `meta.typosquat` | Name within a small edit / keyboard distance of a top-N package, or a known squatting pattern (`-js`, scope confusion, character swap) |
-| `meta.no_repository` | No source repository, or repository URL does not match the package name |
-| `meta.version_jump` | Unusual version jump (e.g. 1.2.3 → 99.0.0, typical of dependency confusion) |
-| `meta.provenance_missing` | Previous versions had npm provenance, this one does not |
-| `meta.readme_mismatch` | README copied from a different, popular package |
+Implemented in M4 (`meta_rules.py`, `typosquat.py`). Ages are measured at **publish time**,
+not analysis time, so re-analyzing the same version gives the same answer.
+
+| Rule ID | Sev. | Weight | What it detects |
+|---------|------|-------:|-----------------|
+| `meta.new_package` | low | 8 | Version published within 7 days of the package's first release |
+| `meta.typosquat` | high | 20 (×0.7) | Name one edit/adjacent swap from a popular package, or equal to one apart from separators, a `node-` prefix or a `js` suffix (`crossenv` ~ `cross-env`) |
+| `meta.maintainer_change` | high | 20 | Someone who did not maintain the previous release can publish. Full replacement ×1.0, an added co-maintainer ×0.6; removals alone are ignored |
+| `meta.provenance_dropped` | high | 25 | Previous release had npm provenance, this one does not (stolen tokens cannot produce it) |
+| `meta.version_jump` | medium | 15 | Major version leaps by ≥ 10, or a first release starts at ≥ 90.0.0 (dependency confusion) |
+| `meta.no_repository` | low | 5 | `package.json` names no source repository |
+| `meta.established_package` | info | **−15** | Dampener, see Scoring |
+
+Not implemented, with reasons: `meta.fresh_version` depends on *when* you ask, so it
+belongs in the CI policy as a cooldown (M6), not in a cached analysis; `meta.readme_mismatch`
+needs a corpus of popular READMEs and is deferred. Scope confusion (`@someone/react`) is
+deliberately not flagged: scopes are owned, and every scoped fork would match.
+
+The typosquat list (`data/popular/npm.txt`) is a **hand-curated seed of ~100 well-known
+names, not a download-ranked top-N**. Recall is limited to those names; replacing it with a
+ranked list is part of the evaluation milestone (M8).
 
 ### Diff signals (this version vs. the previous one)
 
-The diff analyzer runs the static rules on **both** versions and compares the sets of
-capabilities. A capability that appears for the first time is a much stronger signal than
-the same capability that has always been there.
+Implemented in M4 (`diff_rules.py`). The previous release is fetched inside the ingest
+task, before analysis is queued, and the static rules run on **both** versions. Each
+version's capabilities are derived from which static rules fired, plus a general
+"network access" capability. A capability that appears for the first time is a much
+stronger signal than the same capability that has always been there. If the previous
+release is missing or unreadable, diff rules stay silent and `baseline_version` is null.
 
-| Rule ID | What it detects |
-|---------|-----------------|
-| `diff.new_install_script` | Install script added or changed |
-| `diff.new_capability` | First appearance of network, process, filesystem-sensitive or eval capability |
-| `diff.new_obfuscated_file` | New high-entropy or obfuscated file |
-| `diff.new_dependency` | New dependency, especially one that is itself new or flagged |
-| `diff.size_anomaly` | Large unexplained size change in a patch release |
+| Rule ID | Sev. | Weight | What it detects |
+|---------|------|-------:|-----------------|
+| `diff.new_capability` | high | 25 | First appearance of network access, process execution, env harvesting, credential paths, exfiltration endpoints, raw-IP networking, dynamic code or a dropper |
+| `diff.new_install_script` | high | 20 | Install hook added, or its command changed |
+| `diff.new_obfuscated_file` | high | 15 | A file with obfuscation findings that had none in the previous release |
+| `diff.new_dependency` | low | 5 | Runtime dependency added (the dependency is analyzed on its own) |
+| `diff.size_anomaly` | medium | 8 | Patch release > 3× larger and ≥ 100 kB bigger than the previous one |
 
 ### Dynamic signals (sandbox behavior)
 
@@ -94,8 +108,11 @@ score = min(100, Σ weight(rule) × confidence(finding))
 - **Combination rules** add weight when signals co-occur, because co-occurrence is what
   separates malware from normal code. Example: `install_script` + `network` + `env_harvest`
   is far more serious than any of them alone.
-- **Dampeners** subtract weight for strong trust signals, for example a long-lived package
-  with stable maintainers and provenance, *when the diff shows no new capabilities*.
+- **Dampeners** subtract weight for strong trust signals, *when nothing risky changed*.
+  Implemented: `meta.established_package` (−15) applies when the package was at least a
+  year old at publish time, a previous release was compared, and none of the change
+  signals fired (maintainer change, provenance dropped, version jump, or any `diff.*`
+  except `new_dependency`). The score never goes below 0.
 
 | Score | Verdict | Default action |
 |-------|---------|----------------|
@@ -129,6 +146,28 @@ were scanned with JavaScript patterns (node-gyp). esbuild still warns, which is 
 its install script really does fetch and execute a binary. Metadata and diff signals (M4)
 are meant to separate that long-standing behavior from a new one.
 
+## M4 spot check (not an evaluation)
+
+The same packages, re-analyzed with metadata and diff signals (each compared with its
+previous release):
+
+| Package | M3 | M4 | What changed |
+|---------|----|----|--------------|
+| left-pad, lodash, axios, node-gyp | allow | allow, 0 | established-package dampener |
+| esbuild 0.24.0 | warn, 48 | allow, 33 | installer behavior unchanged since 0.23.1; dampened |
+| express 4.21.2 | allow, 0 | allow, 12 | `meta.maintainer_change` ×0.6: a co-maintainer joined a 7-person team |
+| crossenv 0.0.2-security | n/a | allow, 34 | `meta.typosquat` (~ `cross-env`) and `meta.maintainer_change` (npm took the name over) |
+
+The crossenv entry is npm's harmless security placeholder for a removed typosquat; the
+original malicious versions were not fetched. It shows both rules firing on real registry
+data. The express case is a known false-positive source: large teams add maintainers
+routinely. Whether to discount additions to big teams is a tuning question for the
+validation set (M8), not something to fix by eye.
+
+The hijack scenario in `tests/test_analysis.py` (an established package whose patch
+release gains an install hook that serializes `process.env` and posts it, published by a
+new maintainer without provenance) scores **block**, which was the M4 exit criterion.
+
 ## Known limitations (to state openly in the report)
 
 - **Evasion of dynamic analysis**: payloads that sleep, check for sandboxes, or trigger
@@ -138,3 +177,8 @@ are meant to separate that long-standing behavior from a new one.
   signals, allowlists and dampeners, and measure the false-positive rate honestly.
 - **Static analysis of heavily obfuscated code** has limits; it flags obfuscation itself
   rather than understanding the payload.
+- **Hijacks that reuse existing capabilities**: a payload injected into a package that
+  already used the network and `child_process` adds no *new* capability, may earn the
+  established-package dampener, and then depends on the static rules alone (env
+  harvesting, exfiltration endpoints, obfuscation) to be caught.
+- **Maintainer signals on large teams** (see the express case above).

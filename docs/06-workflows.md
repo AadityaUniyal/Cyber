@@ -43,7 +43,7 @@ flowchart TD
   C --> D{SHA-512 matches<br/>registry integrity?}
   D -- no --> X[Verdict: error, alert]
   D -- yes --> E[Store artifact in object storage]
-  E --> F[Fetch previous version]
+  E --> F[Fetch previous version, same task]
   F --> G1[Static analysis]
   F --> G2[Metadata analysis]
   F --> G3[Diff analysis]

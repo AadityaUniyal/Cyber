@@ -75,6 +75,7 @@ erDiagram
 | verdict | enum | `allow`, `warn`, `block`, `error` |
 | error | text null | exception class when `status = error` |
 | truncated | bool | some files were too large or binary to scan |
+| baseline_version | text null | release the diff rules compared against (M4) |
 | external_label | enum null | e.g. `malicious` from OSV `MAL-` (planned) |
 | dynamic_ran | bool | (planned, M6) |
 | started_at / finished_at | timestamptz | |

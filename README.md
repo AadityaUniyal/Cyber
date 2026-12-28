@@ -11,9 +11,9 @@ runner and returns `allow`, `warn` or `block`, with the evidence behind the verd
 [![CI](https://github.com/AadityaUniyal/Cyber/actions/workflows/ci.yml/badge.svg)](https://github.com/AadityaUniyal/Cyber/actions/workflows/ci.yml)
 [![Security](https://github.com/AadityaUniyal/Cyber/actions/workflows/security.yml/badge.svg)](https://github.com/AadityaUniyal/Cyber/actions/workflows/security.yml)
 
-> **Status:** M3 (static analysis) complete. PackSentinel fetches an npm package, verifies
-> and stores it, runs 13 static rules over its contents and returns a scored verdict with
-> file/line evidence. Metadata and version-diff signals start in M4.
+> **Status:** M4 (metadata + diff) complete. PackSentinel fetches an npm package and the
+> release before it, runs 13 static rules, 6 metadata rules and 5 diff rules, and returns a
+> scored verdict with evidence. The dashboard (M5) comes next.
 
 ## How it works
 
@@ -90,7 +90,7 @@ plan and roadmap, plus the [architecture decision records](docs/adr/).
 | M1 | Monorepo skeleton, Docker Compose, CI ✅ |
 | M2 | npm ingestion and safe extraction ✅ |
 | M3 | Static analysis rules ✅ |
-| M4 | Metadata and diff analysis |
+| M4 | Metadata and diff analysis ✅ |
 | M5 | Scoring and dashboard lookup |
 | M6 | CLI, scans API, GitHub Action |
 | M7 | Dynamic sandbox |
