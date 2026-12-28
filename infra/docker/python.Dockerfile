@@ -21,6 +21,7 @@ COPY packages/rules/pyproject.toml packages/rules/
 COPY apps/api/pyproject.toml apps/api/
 COPY apps/worker/pyproject.toml apps/worker/
 COPY apps/cli/pyproject.toml apps/cli/
+COPY eval/pyproject.toml eval/
 RUN uv sync --frozen --no-dev --no-install-workspace
 
 # 2) Our own code.
@@ -29,6 +30,7 @@ COPY packages/rules packages/rules
 COPY apps/api apps/api
 COPY apps/worker apps/worker
 COPY apps/cli apps/cli
+COPY eval/src eval/src
 RUN uv sync --frozen --no-dev
 
 # Never run as root (threat model T1/T3: workers parse untrusted archives).
