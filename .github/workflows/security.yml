@@ -33,6 +33,7 @@ jobs:
           semgrep scan --error
           --config p/python --config p/typescript --config p/dockerfile --config p/secrets
           --exclude apps/web/node_modules
+          --exclude packages/rules/fixtures
 
   pip-audit:
     name: Python dependency audit
