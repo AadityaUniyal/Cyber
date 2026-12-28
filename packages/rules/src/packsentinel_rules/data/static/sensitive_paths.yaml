@@ -1,0 +1,26 @@
+id: static.sensitive_paths
+severity: high
+weight: 20
+description: >
+  References to files that hold credentials or secrets: SSH keys, npm/PyPI tokens, cloud
+  and Kubernetes credentials, git credential stores, browser credential databases and
+  crypto-wallet data. A library rarely needs these; credential stealers always do.
+  Publishing and config tools touch .npmrc legitimately, so confidence is below 1.
+message: References a credential or secret file
+confidence: 0.8
+patterns:
+  - (?:['"`/\\])\.ssh(?:[/\\'"`]|$)
+  - \bid_(?:rsa|ed25519|ecdsa|dsa)\b
+  - (?:['"`/\\])\.npmrc\b
+  - (?:['"`/\\])\.pypirc\b
+  - \.aws[/\\](?:credentials|config)\b
+  - (?:['"`/\\])\.git-credentials\b
+  - \.docker[/\\]config\.json
+  - \.kube[/\\]config\b
+  - \bLogin Data\b
+  - Local Storage[/\\]leveldb
+  - \bexodus\.wallet\b
+  - \bEthereum[/\\]keystore\b
+  - \.config[/\\]solana\b
+  - \bnkbihfbeogaeaoehlefnkodbefgpgknn\b
+  - (?:['"`])/etc/shadow['"`]
