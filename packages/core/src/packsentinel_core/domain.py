@@ -32,6 +32,15 @@ class SignalFamily(StrEnum):
     DYNAMIC = "dynamic"
 
 
+_FAMILY_ALIASES = {"dyn": SignalFamily.DYNAMIC}
+
+
+def family_of(rule_id: str) -> SignalFamily:
+    """The signal family a rule ID belongs to: ``static.x`` -> static, ``dyn.x`` -> dynamic."""
+    prefix = rule_id.split(".", 1)[0]
+    return _FAMILY_ALIASES.get(prefix) or SignalFamily(prefix)
+
+
 DEFAULT_WARN_THRESHOLD = 40
 DEFAULT_BLOCK_THRESHOLD = 70
 
