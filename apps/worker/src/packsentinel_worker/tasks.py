@@ -14,9 +14,11 @@ from packsentinel_core.db.session import make_session_factory
 from packsentinel_core.packages import PackageRef
 from packsentinel_rules import Ruleset, load_ruleset
 from packsentinel_worker.analyze import NotAnalyzableError, analyze_package_version
-from packsentinel_worker.celery_app import QUEUE_ANALYZE, celery_app
+from packsentinel_worker.celery_app import QUEUE_ANALYZE, QUEUE_DYNAMIC, celery_app
+from packsentinel_worker.dynamic import QUEUED, needs_dynamic, run_dynamic
 from packsentinel_worker.ingest import RetryableIngestError, ingest_package_version
 from packsentinel_worker.npm_registry import NpmRegistry
+from packsentinel_worker.sandbox.runner import SandboxRunner
 from packsentinel_worker.storage import ArtifactStore, S3ArtifactStore
 
 
@@ -112,10 +114,43 @@ def analyze(version_id: str) -> dict[str, Any]:
             )
         except NotAnalyzableError:
             return {"version_id": version_id, "status": "not_analyzable"}
+        dynamic_queued = False
+        if result.dynamic_status is None and needs_dynamic(result, get_settings()):
+            result.dynamic_status = QUEUED
+            session.commit()
+            dynamic.apply_async(args=[str(result.id)], queue=QUEUE_DYNAMIC)
+            dynamic_queued = True
         return {
+            "dynamic_queued": dynamic_queued,
             "version_id": version_id,
             "status": result.status.value,
             "score": result.score,
             "verdict": result.verdict.value if result.verdict else None,
             "findings": len(result.findings),
+        }
+
+
+@lru_cache
+def get_sandbox_runner() -> SandboxRunner:
+    return SandboxRunner(get_settings())
+
+
+@celery_app.task(  # type: ignore[untyped-decorator]
+    name="packsentinel.dynamic",
+    # Sandbox timeout plus container start-up and teardown.
+    time_limit=get_settings().sandbox_timeout_seconds + 120,
+    soft_time_limit=get_settings().sandbox_timeout_seconds + 90,
+)
+def dynamic(analysis_id: str) -> dict[str, Any]:
+    """Run a version in the sandbox (sandbox host only) and re-score its analysis."""
+    deps = get_deps()
+    with deps.sessions() as session:
+        analysis = run_dynamic(
+            uuid.UUID(analysis_id), session=session, store=deps.store, runner=get_sandbox_runner()
+        )
+        return {
+            "analysis_id": analysis_id,
+            "dynamic_status": analysis.dynamic_status,
+            "score": analysis.score,
+            "verdict": analysis.verdict.value if analysis.verdict else None,
         }
