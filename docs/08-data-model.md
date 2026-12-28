@@ -1,0 +1,116 @@
+# 08 · Data Model
+
+PostgreSQL is the system of record. Package-level data (packages, versions, analyses,
+findings) is **global** and shared by all organizations. Project-level data (scans,
+policies, overrides) belongs to one organization.
+
+```mermaid
+erDiagram
+  ORGANIZATION ||--o{ MEMBERSHIP : has
+  USER ||--o{ MEMBERSHIP : has
+  ORGANIZATION ||--o{ PROJECT : owns
+  ORGANIZATION ||--o{ API_KEY : issues
+  PROJECT ||--|| POLICY : has
+  PROJECT ||--o{ SCAN : runs
+  SCAN ||--o{ SCAN_ITEM : contains
+  SCAN_ITEM }o--|| PACKAGE_VERSION : references
+  PACKAGE ||--o{ PACKAGE_VERSION : has
+  PACKAGE_VERSION ||--o{ ANALYSIS : analyzed_by
+  ANALYSIS ||--o{ FINDING : produces
+  ORGANIZATION ||--o{ OVERRIDE : grants
+  OVERRIDE }o--|| PACKAGE_VERSION : targets
+  ORGANIZATION ||--o{ AUDIT_LOG : records
+```
+
+## Tables
+
+### Global package data
+
+**`package`**
+| column | type | notes |
+|--------|------|-------|
+| id | uuid PK | |
+| ecosystem | text | `npm` (later `pypi`) |
+| name | text | normalized name |
+| first_published_at | timestamptz | |
+| | | unique (`ecosystem`, `name`) |
+
+**`package_version`**
+| column | type | notes |
+|--------|------|-------|
+| id | uuid PK | |
+| package_id | uuid FK | |
+| version | text | |
+| integrity | text | `sha512-…` from the registry |
+| published_at | timestamptz | |
+| tarball_url | text | must be on an allow-listed registry host |
+| artifact_key | text | object-storage key (content hash) |
+| maintainers | jsonb | snapshot at publish time |
+| has_provenance | bool | |
+| | | unique (`package_id`, `version`, `integrity`) |
+
+**`analysis`**
+| column | type | notes |
+|--------|------|-------|
+| id | uuid PK | |
+| package_version_id | uuid FK | |
+| analyzer_version | text | semver of the engine |
+| ruleset_hash | text | hash of the rules used |
+| status | enum | `queued`, `running`, `done`, `error` |
+| score | smallint | 0–100 |
+| verdict | enum | `allow`, `warn`, `block`, `error` |
+| external_label | enum null | e.g. `malicious` from OSV `MAL-` |
+| dynamic_ran | bool | |
+| started_at / finished_at | timestamptz | |
+| | | unique (`package_version_id`, `analyzer_version`, `ruleset_hash`) |
+
+**`finding`**
+| column | type | notes |
+|--------|------|-------|
+| id | uuid PK | |
+| analysis_id | uuid FK | |
+| rule_id | text | e.g. `diff.new_install_script` |
+| family | enum | `static`, `meta`, `diff`, `dynamic` |
+| severity | enum | `info`, `low`, `medium`, `high`, `critical` |
+| weight | smallint | contribution to the score |
+| file_path, line | text, int | nullable |
+| evidence | text | **size-limited, untrusted**: always escaped when displayed |
+
+### Organization data
+
+**`organization`**, **`user`**, **`membership`** (`role`: owner/admin/member/viewer).
+
+**`api_key`**: `id`, `org_id`, `name`, `prefix` (first 8 chars, for display),
+`hash` (Argon2id or SHA-256 of a high-entropy key), `scopes text[]`, `last_used_at`,
+`expires_at`, `revoked_at`. The full key is shown once at creation and never stored.
+
+**`project`**: `id`, `org_id`, `name`, `repo_url`.
+
+**`policy`**: `project_id`, `warn_threshold`, `block_threshold`, `min_release_age_hours`,
+`dynamic_mode` (`auto`/`always`/`never`), `fail_mode` (`open`/`closed`), `allowlist jsonb`,
+`denylist jsonb`.
+
+**`scan`**: `id`, `project_id`, `source` (`cli`/`ci`/`web`), `commit_sha`, `status`,
+`summary jsonb`, `created_at`.
+
+**`scan_item`**: `scan_id`, `package_version_id`, `analysis_id`, `verdict_applied`
+(after policy and overrides), `reason`.
+
+**`override`**: `org_id`, `project_id null` (null = org-wide), `package_version_id`,
+`verdict`, `reason`, `created_by`, `expires_at`.
+
+**`audit_log`**: append-only; `org_id`, `actor`, `action`, `target`, `metadata jsonb`,
+`created_at`.
+
+## Indexes worth having from day one
+
+- `package_version (package_id, version)` for lookups.
+- `analysis (package_version_id, analyzer_version, ruleset_hash)` unique, for cache hits.
+- `scan_item (package_version_id)` to answer "which projects use this?" for alerts.
+- `finding (analysis_id)`.
+
+## Retention
+
+- Package artifacts: keep while referenced by any scan in the last 12 months.
+- Sandbox traces: 90 days.
+- Audit log: never deleted by the application.
