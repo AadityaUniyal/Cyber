@@ -58,6 +58,8 @@ class Fixture:
         self.tarball = build_tarball(directory)
         digest = base64.b64encode(hashlib.sha512(self.tarball).digest()).decode()
         self.integrity = f"sha512-{digest}"
+        # npm's publish format still requires a SHA-1 "shasum"; integrity uses SHA-512.
+        # nosemgrep: python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-sha1
         self.shasum = hashlib.sha1(self.tarball, usedforsecurity=False).hexdigest()
         self.filename = f"{self.name.split('/')[-1]}-{self.version}.tgz"
 
