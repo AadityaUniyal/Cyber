@@ -30,14 +30,10 @@ from packsentinel_rules import (
     snapshot,
 )
 from packsentinel_rules import Finding as RuleFinding
+from packsentinel_rules.analysis import UNSAFE_ARCHIVE_RULE, UNSAFE_ARCHIVE_WEIGHT
 from packsentinel_rules.diff_rules import summarize_diff
 from packsentinel_worker.archive import UnsafeArchiveError, safe_extract_tgz
 from packsentinel_worker.storage import ArtifactStore
-
-# A tarball that tries path traversal, links or a decompression bomb has no innocent use
-# on npm, where the CLI builds archives. It is enough on its own to block the version.
-UNSAFE_ARCHIVE_RULE = "static.unsafe_archive"
-UNSAFE_ARCHIVE_WEIGHT = 70
 
 
 class NotAnalyzableError(Exception):

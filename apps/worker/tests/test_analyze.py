@@ -11,8 +11,8 @@ from sqlalchemy.orm import Session
 from packsentinel_core.db import Analysis, AnalysisStatus, Base, Finding, Package, PackageVersion
 from packsentinel_core.domain import Ecosystem, Verdict
 from packsentinel_rules import ANALYZER_VERSION, Ruleset, load_ruleset
+from packsentinel_rules.analysis import UNSAFE_ARCHIVE_RULE
 from packsentinel_worker.analyze import (
-    UNSAFE_ARCHIVE_RULE,
     NotAnalyzableError,
     analyze_package_version,
 )

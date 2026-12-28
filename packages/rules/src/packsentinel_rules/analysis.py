@@ -6,6 +6,11 @@ from packsentinel_core.domain import Severity
 from packsentinel_rules.context import CONTEXT_RULES, Snapshot, VersionFacts
 from packsentinel_rules.engine import MAX_FINDINGS_PER_RULE, Finding, PackageContents, Ruleset
 
+# A tarball that tries path traversal, links or a decompression bomb has no innocent use
+# on npm, where the CLI builds archives. It is enough on its own to block the version.
+UNSAFE_ARCHIVE_RULE = "static.unsafe_archive"
+UNSAFE_ARCHIVE_WEIGHT = 70
+
 ESTABLISHED_RULE = "meta.established_package"
 ESTABLISHED_WEIGHT = -15
 ESTABLISHED_AGE = timedelta(days=365)
