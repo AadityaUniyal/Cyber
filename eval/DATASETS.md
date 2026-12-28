@@ -1,0 +1,14 @@
+# Evaluation datasets
+
+Exact sources, so every number in [REPORT.md](REPORT.md) can be reproduced (docs/11).
+
+| Set | Source | Frozen | Size | In the repo |
+|-----|--------|--------|------|-------------|
+| Popular benign | `npm-high-impact@1.14.0` (MIT, published 2026-12-07), `topDownload`, first 500 names in order | 2026-12-28, `datasets/popular.json` | 500 latest releases, 496 with the release before them | manifest only (versions, integrity hashes, publish times, maintainer names); tarballs are cached outside the repo |
+| Malicious (real) | not run yet: needs the isolated sandbox host | | | never: samples are not committed |
+| Synthetic malicious | none | | | |
+
+Typosquat targets (`packages/rules/.../data/popular/npm.txt`) come from the same
+`npm-high-impact@1.14.0` release: the first 1,000 of `topDownload` and of `topDependent`.
+
+Ruleset frozen for these results: `datasets/ruleset.lock`, git tag `ruleset-v1.0`.

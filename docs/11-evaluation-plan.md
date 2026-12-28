@@ -3,6 +3,13 @@
 A detection tool is only as good as its measured precision and recall. This plan is
 written **before** the rules, so the results cannot be quietly tuned to look good.
 
+> **Status (M8, 2026-12-28):** harness in [eval/](../eval/), ruleset frozen as
+> `ruleset-v1.0`. Measured so far: false positives on the 500 most downloaded npm
+> packages (RQ2), ablations on that set (RQ4) and rule-run latency (RQ5); see
+> [eval/REPORT.md](../eval/REPORT.md). Recall on real malware (RQ1, RQ3) waits for the
+> isolated sandbox host. The random benign set and the OSV and GuardDog baselines are
+> not done yet.
+
 ## Research questions
 
 - **RQ1** How well does PackSentinel detect real malicious npm packages it has never seen?

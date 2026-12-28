@@ -110,7 +110,7 @@ plan and roadmap, plus the [architecture decision records](docs/adr/).
 | M5 | Scoring and dashboard lookup ✅ |
 | M6 | CLI, scans API, GitHub Action ✅ |
 | M7 | Dynamic sandbox ✅ |
-| M8 | Evaluation report |
+| M8 | Evaluation report 🟡 false positives measured ([report](eval/REPORT.md)); malware recall needs the isolated host |
 | M9 | Hardening and v1.0 |
 
 ## Contributing and security
