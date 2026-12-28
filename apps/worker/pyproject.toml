@@ -7,6 +7,7 @@ dependencies = [
   "packsentinel-core",
   "celery[redis]>=5.4",
   "httpx>=0.28",
+  "boto3>=1.35",
 ]
 
 [tool.uv.sources]
