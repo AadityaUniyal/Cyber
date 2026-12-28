@@ -6,6 +6,7 @@ requires-python = ">=3.12"
 dependencies = [
   "packsentinel-core",
   "packsentinel-api",
+  "packsentinel-worker",
 ]
 
 [dependency-groups]
@@ -21,11 +22,12 @@ dev = [
 package = false
 
 [tool.uv.workspace]
-members = ["packages/core", "apps/api"]
+members = ["packages/core", "apps/api", "apps/worker"]
 
 [tool.uv.sources]
 packsentinel-core = { workspace = true }
 packsentinel-api = { workspace = true }
+packsentinel-worker = { workspace = true }
 
 # ---------------------------------------------------------------- ruff
 [tool.ruff]
@@ -64,6 +66,11 @@ explicit_package_bases = true
 [[tool.mypy.overrides]]
 module = ["celery.*", "kombu.*"]
 ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# Celery and kombu are only partially typed.
+module = ["packsentinel_worker.*"]
+disallow_untyped_calls = false
 
 # ---------------------------------------------------------------- pytest
 [tool.pytest.ini_options]
