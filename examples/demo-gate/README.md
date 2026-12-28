@@ -47,3 +47,10 @@ registry count as registry packages. Otherwise they are reported as unverifiable
 `publish.py` builds tarballs with fixed timestamps and owners, so their integrity
 hashes never change. CI runs `publish.py --lockfiles-only` and fails if the
 committed lockfiles differ.
+
+## The demo app
+
+`app/` stands in for a real project that depends on the fixtures. The
+`PackSentinel gate (demo app)` workflow runs the action on every pull request that
+changes `app/`: it posts the result as a comment and fails the check on block. A pull
+request that bumps `@packsentinel-demo/text-utils` to 1.0.1 is blocked.
