@@ -1,3 +1,6 @@
+# Dependabot opens PRs as dependabot[bot]. On this repo, updates are applied by the
+# maintainer in their own commits; Dependabot PRs serve as notifications and are closed
+# once superseded.
 version: 2
 updates:
   - package-ecosystem: uv
@@ -17,6 +20,13 @@ updates:
   - package-ecosystem: docker
     directories: [/infra/docker]
     schedule: { interval: weekly }
+    ignore:
+      # Base image versions follow .python-version and the Node LTS used in CI;
+      # change them deliberately, together with those files.
+      - dependency-name: python
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: node
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: github-actions
     directory: /
