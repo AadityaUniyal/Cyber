@@ -3,7 +3,9 @@ name = "packsentinel-workspace"
 version = "0.1.0"
 description = "PackSentinel monorepo workspace root (not a package)"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+  "packsentinel-core",
+]
 
 [dependency-groups]
 dev = [
@@ -17,7 +19,10 @@ dev = [
 package = false
 
 [tool.uv.workspace]
-members = []
+members = ["packages/core"]
+
+[tool.uv.sources]
+packsentinel-core = { workspace = true }
 
 # ---------------------------------------------------------------- ruff
 [tool.ruff]
@@ -35,6 +40,11 @@ select = [
   "S",        # bandit security checks
   "SIM",      # simplify
   "RUF",
+]
+
+[tool.ruff.lint.isort]
+known-first-party = [
+  "packsentinel_core", "packsentinel_api", "packsentinel_worker", "packsentinel_cli",
 ]
 
 [tool.ruff.lint.per-file-ignores]
