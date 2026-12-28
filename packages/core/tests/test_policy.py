@@ -134,3 +134,8 @@ def test_unverifiable_entries_warn_unless_policy_says_otherwise() -> None:
     default = evaluate_unverifiable(Policy(), "resolved from git.example.com")
     assert default == Decision(GateVerdict.WARN, "cannot be checked: resolved from git.example.com")
     assert evaluate_unverifiable(Policy(on_unverifiable="block"), "x").verdict is GateVerdict.BLOCK
+
+
+def test_naive_publish_times_are_read_as_utc() -> None:
+    naive = (NOW - timedelta(hours=1)).replace(tzinfo=None)
+    assert decide(Policy(min_release_age_hours=2), published_at=naive).verdict is GateVerdict.WARN

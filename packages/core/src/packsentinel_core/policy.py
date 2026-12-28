@@ -9,7 +9,7 @@ Everything here is a pure function so the API and the CLI decide the same way
 
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from typing import Literal
 
@@ -150,7 +150,10 @@ def evaluate_item(
     )
     reason = f"risk score {facts.score}"
     if verdict is GateVerdict.ALLOW and policy.min_release_age_hours and facts.published_at:
-        age = now - facts.published_at
+        published = facts.published_at
+        if published.tzinfo is None:  # some databases drop the zone; stored times are UTC
+            published = published.replace(tzinfo=UTC)
+        age = now - published
         if age < timedelta(hours=policy.min_release_age_hours):
             hours = max(int(age.total_seconds() // 3600), 0)
             return Decision(
