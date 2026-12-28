@@ -60,7 +60,9 @@ runs:
       run: |
         set -euo pipefail
         venv="$RUNNER_TEMP/packsentinel-venv"
-        uv venv --quiet --python 3.13 "$venv"
+        # A job may use this action more than once (one lockfile per package in a
+        # monorepo): reuse the environment, and let uv pip reinstall into it.
+        [[ -d "$venv" ]] || uv venv --quiet --python 3.13 "$venv"
         # The CLI and its shared core come from the same commit as this action.
         uv pip install --quiet --python "$venv" "$ACTION_PATH/../packages/core" "$ACTION_PATH/../apps/cli"
         echo "$venv/bin" >> "$GITHUB_PATH"
