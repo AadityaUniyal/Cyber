@@ -141,6 +141,8 @@ class Analysis(Base):
     truncated: Mapped[bool] = mapped_column(Boolean, default=False)
     # The release the diff rules compared against; null when there was none to compare.
     baseline_version: Mapped[str | None] = mapped_column(String(256))
+    # Human-readable before/after summary for the diff view (packsentinel_rules.diff_rules).
+    diff_summary: Mapped[dict[str, Any] | None]
     started_at: Mapped[datetime] = mapped_column(server_default=func.now())
     finished_at: Mapped[datetime | None]
 
