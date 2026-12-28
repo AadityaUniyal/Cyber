@@ -223,3 +223,35 @@ def install_script_payload(rule: PythonRule, pkg: PackageContents) -> Iterator[F
                     file_path=path,
                     evidence=evidence(f"{hook}: {command}"),
                 )
+
+
+BUILD_OUTPUT_PATH = re.compile(
+    r"(?:^|/)(?:dist|build|umd|bundles?|min|vendor|out)/|\.min\.[cm]?js$"
+)
+MINIFIED_LINE_CHARS = 3000
+SMALL_PACKAGE_FILES = 20
+
+
+@python_rule(
+    "static.minified_in_src",
+    Severity.LOW,
+    3,
+    """
+    A small package ships a very long single line of code outside the usual build-output
+    folders (dist/, build/, *.min.js). Minified code is normal in bundles, but a tiny
+    library whose only source is one unreadable line hides its behaviour from reviewers.
+    """,
+)
+def minified_in_src(rule: PythonRule, pkg: PackageContents) -> Iterator[Finding]:
+    code = list(pkg.code_files())
+    if len(code) > SMALL_PACKAGE_FILES:
+        return
+    for f in code:
+        if BUILD_OUTPUT_PATH.search(f.path):
+            continue
+        longest = max((len(line) for line in f.text.splitlines()), default=0)
+        if longest >= MINIFIED_LINE_CHARS:
+            yield rule.finding(
+                f"Single line of {longest:,} characters in a small package's source",
+                file_path=f.path,
+            )
