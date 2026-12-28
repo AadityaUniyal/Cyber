@@ -148,14 +148,18 @@ def write_lockfiles(fixtures: dict[str, Fixture], lock_registry: str) -> None:
         }
         out = LOCKFILES / app
         out.mkdir(parents=True, exist_ok=True)
-        (out / "package-lock.json").write_text(json.dumps(lock, indent=2) + "\n", "utf-8")
+        (out / "package-lock.json").write_text(
+            json.dumps(lock, indent=2) + "\n", "utf-8", newline="\n"
+        )
         manifest = {
             "name": f"demo-{app}",
             "version": "1.0.0",
             "private": True,
             "dependencies": deps,
         }
-        (out / "package.json").write_text(json.dumps(manifest, indent=2) + "\n", "utf-8")
+        (out / "package.json").write_text(
+            json.dumps(manifest, indent=2) + "\n", "utf-8", newline="\n"
+        )
         print(f"  wrote lockfiles/{app}/package-lock.json")
 
 
