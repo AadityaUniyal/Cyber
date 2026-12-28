@@ -1,0 +1,13 @@
+id: static.raw_ip_network
+severity: medium
+weight: 12
+description: >
+  Network address given as a literal public IPv4 address instead of a hostname. Command
+  and control servers are often contacted by IP to avoid DNS-based blocking. Loopback,
+  private ranges and documentation ranges are ignored. The cloud metadata address
+  169.254.169.254 is deliberately *not* ignored: packages have no business reading
+  instance credentials.
+message: Connects to a hard-coded IP address
+patterns:
+  - \b(?:https?|wss?|tcp|ftp)://(?!127\.|0\.0\.0\.0|10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|192\.0\.2\.|198\.51\.100\.|203\.0\.113\.)\d{1,3}(?:\.\d{1,3}){3}\b
+  - \bhost(?:name)?\s*:\s*['"](?!127\.|0\.0\.0\.0|10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|192\.0\.2\.|198\.51\.100\.|203\.0\.113\.)\d{1,3}(?:\.\d{1,3}){3}['"]
