@@ -4,7 +4,9 @@ Bump ENGINE_VERSION in engine.py whenever behaviour here changes, so the ruleset
 (and therefore the cache key of every analysis) changes too.
 """
 
+import math
 import re
+from collections import Counter
 from collections.abc import Iterator
 
 from packsentinel_core.domain import Severity
@@ -97,3 +99,41 @@ def env_harvest(rule: PythonRule, pkg: PackageContents) -> Iterator[Finding]:
                 line=f.line_of(enumerated.start()),
                 evidence=evidence(f.line_text(enumerated.start())),
             )
+
+
+BLOB_TOKEN = re.compile(r"[A-Za-z0-9+/=_-]{200,}")
+BLOB_ENTROPY_THRESHOLD = 5.0  # bits/char; English text ~4, base64 of random data ~6
+BENIGN_BLOB_CONTEXT = re.compile(r"(?:data:[\w/+.-]+;base64,|sourceMappingURL=)\S*$")
+
+
+def shannon_entropy(text: str) -> float:
+    counts = Counter(text)
+    total = len(text)
+    return -sum(n / total * math.log2(n / total) for n in counts.values())
+
+
+@python_rule(
+    "static.high_entropy_blob",
+    Severity.MEDIUM,
+    12,
+    """
+    A long token (200+ characters) with very high entropy, typical of an encrypted or
+    base64-encoded payload that is decoded at runtime. Inline source maps and data: URIs
+    (bundled images, fonts) are the main legitimate source of such strings and are ignored.
+    """,
+)
+def high_entropy_blob(rule: PythonRule, pkg: PackageContents) -> Iterator[Finding]:
+    for f in pkg.code_files():
+        for match in BLOB_TOKEN.finditer(f.text):
+            prefix = f.text[max(0, match.start() - 80) : match.start()]
+            if BENIGN_BLOB_CONTEXT.search(prefix):
+                continue
+            entropy = shannon_entropy(match.group())
+            if entropy >= BLOB_ENTROPY_THRESHOLD:
+                yield rule.finding(
+                    f"High-entropy blob of {len(match.group())} chars ({entropy:.1f} bits/char)",
+                    file_path=f.path,
+                    line=f.line_of(match.start()),
+                    evidence=evidence(match.group()[:80]),
+                )
+                break  # one finding per file is enough
