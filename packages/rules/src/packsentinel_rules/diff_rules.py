@@ -6,6 +6,7 @@ coa/rc). These rules compare the analyzed version with the release before it.
 """
 
 from collections.abc import Iterator
+from typing import Any
 
 from packsentinel_core.domain import Severity
 from packsentinel_core.packages import InvalidPackageRef, SemVer
@@ -193,3 +194,42 @@ def size_anomaly(rule: ContextRule, cur: Snapshot, prev: Snapshot | None) -> Ite
             f"Patch release grew from {old:,} to {new:,} bytes",
             evidence=f"{prev.facts.version} -> {cur.facts.version}",
         )
+
+
+def _added_removed(before: set[str], after: set[str]) -> dict[str, list[str]]:
+    return {"added": sorted(after - before), "removed": sorted(before - after)}
+
+
+def summarize_diff(current: Snapshot, previous: Snapshot | None) -> dict[str, Any] | None:
+    """What changed since the previous release, for people to read (the dashboard's diff
+    view). JSON-serializable; None when there was nothing to compare with."""
+    if previous is None or previous.contents is None or current.contents is None:
+        return None
+    caps_before, caps_after = capabilities(previous), capabilities(current)
+    return {
+        "baseline_version": previous.facts.version,
+        "capabilities": {
+            "added": [
+                {"name": c, "file": caps_after[c]}
+                for c in sorted(caps_after.keys() - caps_before.keys())
+            ],
+            "removed": sorted(caps_before.keys() - caps_after.keys()),
+            "unchanged": sorted(caps_before.keys() & caps_after.keys()),
+        },
+        "install_scripts": {
+            "before": install_scripts(previous.contents),
+            "after": install_scripts(current.contents),
+        },
+        "dependencies": _added_removed(_dependencies(previous), _dependencies(current)),
+        "maintainers": _added_removed(
+            set(previous.facts.maintainers), set(current.facts.maintainers)
+        ),
+        "unpacked_bytes": {
+            "before": previous.facts.unpacked_bytes,
+            "after": current.facts.unpacked_bytes,
+        },
+        "provenance": {
+            "before": previous.facts.has_provenance,
+            "after": current.facts.has_provenance,
+        },
+    }

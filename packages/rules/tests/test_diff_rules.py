@@ -1,4 +1,7 @@
+import json
+
 from packsentinel_rules import Snapshot, evaluate
+from packsentinel_rules.diff_rules import summarize_diff
 from packsentinel_rules.engine import Finding
 from packsentinel_rules.testing import snap
 
@@ -63,3 +66,27 @@ def test_size_anomaly_only_for_patch_releases() -> None:
     assert "diff.size_anomaly" in findings(snap("1.2.1", unpacked_bytes=400_000), prev)
     assert "diff.size_anomaly" not in findings(snap("1.3.0", unpacked_bytes=400_000), prev)
     assert "diff.size_anomaly" not in findings(snap("1.2.1", unpacked_bytes=50_000), prev)
+
+
+def test_summary_describes_what_changed() -> None:
+    before = {"name": "demo-lib", "repository": "x", "dependencies": {"a": "1", "gone": "1"}}
+    after = {**before, "dependencies": {"a": "1", "new-dep": "1"},
+             "scripts": {"postinstall": "node setup.js"}}  # fmt: skip
+    prev = snap("1.0.0", manifest=before, files=CLEAN, maintainers=("alice",),
+                unpacked_bytes=1000, has_provenance=True)  # fmt: skip
+    cur = snap("1.0.1", manifest=after, files=NETWORKED, maintainers=("mallory",),
+               unpacked_bytes=1500, has_provenance=False)  # fmt: skip
+    summary = summarize_diff(cur, prev)
+    assert summary is not None
+    assert json.loads(json.dumps(summary)) == summary  # stored as JSON
+    assert summary["baseline_version"] == "1.0.0"
+    assert summary["capabilities"]["added"] == [{"name": "network access", "file": "index.js"}]
+    assert summary["install_scripts"] == {"before": {}, "after": {"postinstall": "node setup.js"}}
+    assert summary["dependencies"] == {"added": ["new-dep"], "removed": ["gone"]}
+    assert summary["maintainers"] == {"added": ["mallory"], "removed": ["alice"]}
+    assert summary["unpacked_bytes"] == {"before": 1000, "after": 1500}
+    assert summary["provenance"] == {"before": True, "after": False}
+
+
+def test_no_summary_without_a_baseline() -> None:
+    assert summarize_diff(snap(), None) is None
