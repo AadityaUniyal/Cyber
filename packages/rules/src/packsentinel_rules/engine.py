@@ -264,7 +264,11 @@ def _rule_files() -> list[tuple[str, str]]:
 def load_ruleset() -> Ruleset:
     from packsentinel_rules import python_rules  # noqa: F401 - registers PYTHON_RULES
 
+    # The hash identifies "what would these rules say": it covers the engine version, every
+    # YAML rule and the Python rule module, so editing any of them triggers re-analysis.
     digest = hashlib.sha256(f"engine:{ENGINE_VERSION}".encode())
+    python_source = resources.files("packsentinel_rules").joinpath("python_rules.py")
+    digest.update(b"python_rules.py\0" + python_source.read_bytes())
     rules: list[Rule] = []
     for name, text in _rule_files():
         digest.update(name.encode() + b"\0" + text.encode())
