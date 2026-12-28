@@ -1,0 +1,11 @@
+id: static.obfuscator_signature
+severity: high
+weight: 20
+description: >
+  Many identifiers of the form _0x1a2b, the signature of popular JavaScript obfuscators.
+  Legitimate libraries ship minified code, but minifiers produce short names (a, b, t),
+  not hex-style ones. Requires many occurrences in one file to avoid one-off hits.
+message: JavaScript obfuscator identifiers (_0x…)
+min_matches: 15
+patterns:
+  - \b_0x[0-9a-fA-F]{4,6}\b
