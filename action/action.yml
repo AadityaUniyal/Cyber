@@ -1,0 +1,133 @@
+name: PackSentinel scan
+description: Block pull requests whose lockfile installs a malicious or risky npm package.
+author: AadityaUniyal
+branding:
+  icon: shield
+  color: red
+
+inputs:
+  api-url:
+    description: PackSentinel API base URL.
+    required: true
+  lockfile:
+    description: Path to package-lock.json.
+    default: package-lock.json
+  policy:
+    description: Path to a policy JSON file (thresholds, cooldown, allow and deny lists).
+    default: ""
+  prod-only:
+    description: Skip devDependencies.
+    default: "false"
+  strict:
+    description: Fail on warn as well as block.
+    default: "false"
+  registry-hosts:
+    description: Extra registry hosts, separated by spaces, whose tarballs count as registry packages.
+    default: ""
+  timeout:
+    description: Seconds to wait for analyses before applying the policy's on_timeout.
+    default: "300"
+  web-url:
+    description: PackSentinel dashboard URL, for links in the comment.
+    default: ""
+  comment:
+    description: Post or update a pull request comment with the result.
+    default: "true"
+  fail:
+    description: Fail this step when the gate does not pass. Set to false to only report.
+    default: "true"
+  github-token:
+    description: Token used to comment on the pull request.
+    default: ${{ github.token }}
+
+outputs:
+  verdict:
+    description: allow, warn, error or block.
+    value: ${{ steps.scan.outputs.verdict }}
+  exit-code:
+    description: 0 pass, 1 warn (strict), 2 block, 3 error.
+    value: ${{ steps.scan.outputs.exit-code }}
+
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@v7
+
+    - name: Install the PackSentinel CLI
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        set -euo pipefail
+        venv="$RUNNER_TEMP/packsentinel-venv"
+        uv venv --quiet --python 3.13 "$venv"
+        # The CLI and its shared core come from the same commit as this action.
+        uv pip install --quiet --python "$venv" "$ACTION_PATH/../packages/core" "$ACTION_PATH/../apps/cli"
+        echo "$venv/bin" >> "$GITHUB_PATH"
+
+    - name: Scan the lockfile
+      id: scan
+      shell: bash
+      # Inputs reach the script only through environment variables, never by
+      # interpolation, so a crafted value cannot inject shell commands.
+      env:
+        PACKSENTINEL_API_URL: ${{ inputs.api-url }}
+        PACKSENTINEL_WEB_URL: ${{ inputs.web-url }}
+        LOCKFILE: ${{ inputs.lockfile }}
+        POLICY: ${{ inputs.policy }}
+        PROD_ONLY: ${{ inputs.prod-only }}
+        STRICT: ${{ inputs.strict }}
+        REGISTRY_HOSTS: ${{ inputs.registry-hosts }}
+        TIMEOUT: ${{ inputs.timeout }}
+      run: |
+        set -uo pipefail
+        args=(scan "$LOCKFILE" --timeout "$TIMEOUT" --source github-action
+              --comment-file "$RUNNER_TEMP/packsentinel-comment.md"
+              --format json)
+        [[ -n "$POLICY" ]] && args+=(--policy "$POLICY")
+        [[ "$PROD_ONLY" == "true" ]] && args+=(--prod-only)
+        [[ "$STRICT" == "true" ]] && args+=(--strict)
+        for host in $REGISTRY_HOSTS; do args+=(--registry-host "$host"); done
+
+        packsentinel "${args[@]}" > "$RUNNER_TEMP/packsentinel-scan.json"
+        code=$?
+        verdict=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["verdict"])' \
+          "$RUNNER_TEMP/packsentinel-scan.json" 2>/dev/null || echo error)
+        echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+        echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
+        if [[ -s "$RUNNER_TEMP/packsentinel-comment.md" ]]; then
+          cat "$RUNNER_TEMP/packsentinel-comment.md" >> "$GITHUB_STEP_SUMMARY"
+        fi
+        echo "PackSentinel verdict: $verdict (exit $code)"
+
+    - name: Comment on the pull request
+      if: inputs.comment == 'true' && github.event_name == 'pull_request'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        REPO: ${{ github.repository }}
+        PR: ${{ github.event.pull_request.number }}
+      run: |
+        set -uo pipefail
+        body="$RUNNER_TEMP/packsentinel-comment.md"
+        [[ -s "$body" ]] || { echo "No result to post."; exit 0; }
+        marker='<!-- packsentinel-scan -->'
+        existing=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
+          --jq ".[] | select(.body | startswith(\"$marker\")) | .id" | head -n 1)
+        if [[ -n "$existing" ]]; then
+          gh api -X PATCH "repos/$REPO/issues/comments/$existing" -F "body=@$body" > /dev/null
+        else
+          gh api -X POST "repos/$REPO/issues/$PR/comments" -F "body=@$body" > /dev/null
+        fi || echo "::warning::Could not comment (a pull request from a fork has a read-only token)."
+
+    - name: Apply the gate
+      if: inputs.fail == 'true'
+      shell: bash
+      env:
+        CODE: ${{ steps.scan.outputs.exit-code }}
+        VERDICT: ${{ steps.scan.outputs.verdict }}
+      run: |
+        if [[ "$CODE" != "0" ]]; then
+          echo "::error::PackSentinel gate failed: $VERDICT"
+          exit "$CODE"
+        fi
