@@ -8,7 +8,10 @@ hijacked maintainer account pushes a new version, or a typosquatted package land
 lockfile. PackSentinel analyzes each package version **before** it reaches a laptop or CI
 runner and returns `allow`, `warn` or `block`, with the evidence behind the verdict.
 
-> **Status:** planning (M0). Design docs are complete; implementation starts with M1.
+[![CI](https://github.com/AadityaUniyal/Cyber/actions/workflows/ci.yml/badge.svg)](https://github.com/AadityaUniyal/Cyber/actions/workflows/ci.yml)
+[![Security](https://github.com/AadityaUniyal/Cyber/actions/workflows/security.yml/badge.svg)](https://github.com/AadityaUniyal/Cyber/actions/workflows/security.yml)
+
+> **Status:** M1 (skeleton) complete. Services start and talk to each other; package analysis begins in M2.
 
 ## How it works
 
@@ -36,6 +39,34 @@ flowchart LR
 - **CI gate and dashboard:** lockfile scanning, per-project policy, overrides with an
   audit trail.
 
+## Quickstart (local development)
+
+Requirements: Docker Desktop, [uv](https://docs.astral.sh/uv/), Node.js 22+ (with corepack).
+
+```bash
+docker compose up -d --build      # postgres, redis, S3 storage, api, worker, web
+curl http://localhost:8000/readyz # {"status":"ready",...}
+open http://localhost:3000        # dashboard
+```
+
+Run the checks that CI runs:
+
+```bash
+uv sync
+uv run ruff check . && uv run ruff format --check . && uv run mypy packages apps
+uv run pytest --cov
+cd apps/web && corepack pnpm install && corepack pnpm lint && corepack pnpm typecheck
+```
+
+| Path | What lives there |
+|------|------------------|
+| `packages/core` | Shared settings and domain types |
+| `apps/api` | FastAPI service (`/healthz`, `/readyz`) |
+| `apps/worker` | Celery workers (`fetch`, `analyze`, `dynamic` queues) |
+| `apps/cli` | `packsentinel` CLI |
+| `apps/web` | Next.js dashboard |
+| `infra/` | Dockerfiles and service config |
+
 ## Planned stack
 
 FastAPI · Celery + Redis · PostgreSQL · SeaweedFS (S3) · Next.js · Docker + gVisor · Typer CLI ·
@@ -52,7 +83,7 @@ plan and roadmap, plus the [architecture decision records](docs/adr/).
 | Milestone | Focus |
 |-----------|-------|
 | M0 | Planning and design docs ✅ |
-| M1 | Monorepo skeleton, Docker Compose, CI |
+| M1 | Monorepo skeleton, Docker Compose, CI ✅ |
 | M2 | npm ingestion and safe extraction |
 | M3 | Static analysis rules |
 | M4 | Metadata and diff analysis |
