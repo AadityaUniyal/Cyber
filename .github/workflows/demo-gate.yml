@@ -2,6 +2,7 @@ name: Demo gate
 
 # M6 exit criterion: with the full stack and the harmless demo fixtures, the action
 # passes a clean lockfile and blocks a lockfile that installs the "hijacked" release.
+# M7 exit criterion: the sandbox flags that release's fake credential exfiltration.
 
 on:
   push:
@@ -16,6 +17,7 @@ on:
       - "examples/demo-gate/**"
       - "compose*.yaml"
       - "infra/docker/**"
+      - "sandbox/**"
       - ".github/workflows/demo-gate.yml"
   workflow_dispatch:
 
@@ -39,8 +41,8 @@ jobs:
           python3 examples/demo-gate/publish.py --lockfiles-only
           git diff --exit-code examples/demo-gate/lockfiles
 
-      - name: Start the stack with the demo registry
-        run: docker compose -f compose.yaml -f compose.demo.yaml up -d --build api worker verdaccio
+      - name: Start the stack with the demo registry and the sandbox
+        run: docker compose -f compose.yaml -f compose.demo.yaml -f compose.sandbox.yaml up -d --build api worker verdaccio sandbox-worker
 
       - name: Wait for the API and the registry
         run: |
@@ -82,6 +84,18 @@ jobs:
           echo "verdict=$VERDICT exit=$CODE"
           [[ "$CODE" == "2" && "$VERDICT" == "block" ]]
 
+      - name: The sandbox caught the fake exfiltration
+        run: |
+          url=http://localhost:8000/api/v1/packages/npm/@packsentinel-demo/text-utils/1.0.1
+          curl -fsS "$url" | python3 -c '
+          import json, sys
+          a = json.load(sys.stdin)["analysis"]
+          rules = sorted({f["rule_id"] for f in a["findings"]})
+          print("dynamic:", a["dynamic_status"], a["dynamic_runtime"], rules)
+          assert a["dynamic_status"] == "done", a["dynamic_detail"]
+          assert "dyn.honeytoken_exfil" in rules
+          '
+
       - name: Service logs
         if: failure()
-        run: docker compose -f compose.yaml -f compose.demo.yaml logs --tail 200 api worker verdaccio
+        run: docker compose -f compose.yaml -f compose.demo.yaml -f compose.sandbox.yaml logs --tail 200 api worker verdaccio sandbox-worker
