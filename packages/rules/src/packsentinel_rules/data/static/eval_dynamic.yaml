@@ -6,6 +6,7 @@ description: >
   vm.runIn*Context). This is how obfuscated or downloaded payloads are run. Template
   engines also use new Function, so the weight is moderate. The common
   `Function("return this")` global-object polyfill is excluded.
+file_types: [js]  # the patterns are JavaScript; Python build helpers use eval legitimately
 message: Executes dynamically constructed code
 patterns:
   - \beval\s*\(\s*[^\s'"`)]

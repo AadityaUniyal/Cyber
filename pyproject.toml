@@ -38,7 +38,8 @@ packsentinel-rules = { workspace = true }
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-extend-exclude = ["apps/web"]
+# Rule fixtures are deliberately hostile-looking test data, not project code.
+extend-exclude = ["apps/web", "packages/rules/fixtures"]
 
 [tool.ruff.lint]
 select = [
@@ -68,6 +69,7 @@ strict = true
 warn_unreachable = true
 mypy_path = ["packages/core/src", "packages/rules/src", "apps/api/src", "apps/worker/src", "apps/cli/src"]
 explicit_package_bases = true
+exclude = ["^packages/rules/fixtures/"]
 
 [[tool.mypy.overrides]]
 module = ["celery.*", "kombu.*", "boto3.*", "botocore.*", "yaml.*"]

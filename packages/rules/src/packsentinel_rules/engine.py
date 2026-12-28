@@ -20,6 +20,7 @@ from packsentinel_core.domain import Severity, SignalFamily
 
 ENGINE_VERSION = "0.1.0"
 
+JS_SUFFIXES = frozenset({".js", ".cjs", ".mjs", ".jsx", ".ts", ".cts", ".mts"})
 SCANNED_SUFFIXES = frozenset(
     {".js", ".cjs", ".mjs", ".jsx", ".ts", ".cts", ".mts", ".sh", ".ps1", ".bat", ".cmd", ".py"}
 )
@@ -142,9 +143,17 @@ class PatternRule:
     exclude_line: tuple[re.Pattern[str], ...] = ()
     min_matches: int = 1  # per file; >1 turns many weak hits into one finding
     confidence: float = 1.0
+    file_types: frozenset[str] | None = None  # suffixes to scan; None = every code file
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "PatternRule":
+        file_types = data.get("file_types")
+        if file_types is not None:
+            # "js" is shorthand for every JavaScript/TypeScript suffix.
+            expanded = {s for t in file_types for s in (JS_SUFFIXES if t == "js" else {t})}
+            unknown = expanded - SCANNED_SUFFIXES
+            if unknown:
+                raise ValueError(f"{data['id']}: unscanned file types {sorted(unknown)}")
         flags = re.MULTILINE | (re.IGNORECASE if data.get("ignore_case") else 0)
         return cls(
             id=data["id"],
@@ -156,6 +165,7 @@ class PatternRule:
             exclude_line=tuple(re.compile(p, flags) for p in data.get("exclude_line", [])),
             min_matches=int(data.get("min_matches", 1)),
             confidence=float(data.get("confidence", 1.0)),
+            file_types=frozenset(expanded) if file_types is not None else None,
         )
 
     def _excluded(self, line: str) -> bool:
@@ -163,6 +173,8 @@ class PatternRule:
 
     def check(self, pkg: PackageContents) -> Iterator[Finding]:
         for f in pkg.code_files():
+            if self.file_types is not None and f.suffix not in self.file_types:
+                continue
             hits = [
                 m
                 for p in self.patterns

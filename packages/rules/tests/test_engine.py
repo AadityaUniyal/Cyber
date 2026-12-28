@@ -1,6 +1,8 @@
 import re
 from pathlib import Path
 
+import pytest
+
 from packsentinel_core.domain import Severity
 from packsentinel_rules.engine import (
     MAX_FINDINGS_PER_RULE,
@@ -101,3 +103,23 @@ def test_family_and_points() -> None:
 
 def test_patterns_compile_with_multiline() -> None:
     assert rule().patterns[0].flags & re.MULTILINE
+
+
+def test_pattern_rule_file_types_limit_what_is_scanned() -> None:
+    rule = PatternRule.from_dict(
+        {"id": "static.t", "severity": "low", "weight": 1, "description": "d", "message": "m",
+         "patterns": ["danger"], "file_types": ["js", ".sh"]}
+    )  # fmt: skip
+    pkg = PackageContents(
+        files=[PackageFile("a.py", "danger"), PackageFile("b.mjs", "danger"),
+               PackageFile("c.sh", "danger")]
+    )  # fmt: skip
+    assert [f.file_path for f in rule.check(pkg)] == ["b.mjs", "c.sh"]
+
+
+def test_pattern_rule_rejects_unscanned_file_types() -> None:
+    with pytest.raises(ValueError, match="unscanned"):
+        PatternRule.from_dict(
+            {"id": "static.t", "severity": "low", "weight": 1, "description": "d",
+             "message": "m", "patterns": ["x"], "file_types": [".png"]}
+        )  # fmt: skip
