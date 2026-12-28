@@ -6,7 +6,7 @@ only bound to 127.0.0.1 in the compose stack and must not be exposed publicly.
 
 from datetime import datetime
 from functools import lru_cache
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, HTTPException, Path, Response, status
 from pydantic import BaseModel
@@ -19,7 +19,8 @@ from packsentinel_api.deps import DispatcherDep, SessionDep
 from packsentinel_core.db import Analysis, AnalysisStatus, IngestStatus, Package, PackageVersion
 from packsentinel_core.domain import Ecosystem, Severity, SignalFamily, Verdict
 from packsentinel_core.packages import InvalidPackageRef, PackageRef
-from packsentinel_rules import ANALYZER_VERSION, load_ruleset
+from packsentinel_rules import ANALYZER_VERSION, load_ruleset, score_findings
+from packsentinel_rules import Finding as RuleFinding
 
 router = APIRouter(prefix="/api/v1", tags=["packages"])
 
@@ -36,6 +37,27 @@ class FindingOut(BaseModel):
     evidence: str | None
 
 
+class ContributionOut(BaseModel):
+    """How many points one rule added to (or, for a dampener, removed from) the score."""
+
+    rule_id: str
+    family: SignalFamily
+    points: float
+
+
+def breakdown(findings: list[FindingOut]) -> list[ContributionOut]:
+    score = score_findings(
+        RuleFinding(f.rule_id, f.severity, f.weight, f.message, confidence=f.confidence)
+        for f in findings
+    )
+    return [
+        ContributionOut(
+            rule_id=rule_id, family=SignalFamily(rule_id.split(".", 1)[0]), points=round(p, 1)
+        )
+        for rule_id, p in sorted(score.contributions.items(), key=lambda kv: -abs(kv[1]))
+    ]
+
+
 class AnalysisOut(BaseModel):
     status: AnalysisStatus
     score: int | None
@@ -45,12 +67,28 @@ class AnalysisOut(BaseModel):
     ruleset_hash: str
     truncated: bool
     baseline_version: str | None  # release the diff rules compared against
+    diff: dict[str, Any] | None  # before/after summary for the diff view
     started_at: datetime
     finished_at: datetime | None
     findings: list[FindingOut]
+    breakdown: list[ContributionOut]
 
     @classmethod
     def from_row(cls, row: Analysis) -> "AnalysisOut":
+        findings = [
+            FindingOut(
+                rule_id=f.rule_id,
+                family=f.family,
+                severity=f.severity,
+                weight=f.weight,
+                confidence=f.confidence,
+                message=f.message,
+                file_path=f.file_path,
+                line=f.line,
+                evidence=f.evidence,
+            )
+            for f in row.findings
+        ]
         return cls(
             status=row.status,
             score=row.score,
@@ -60,22 +98,11 @@ class AnalysisOut(BaseModel):
             ruleset_hash=row.ruleset_hash,
             truncated=row.truncated,
             baseline_version=row.baseline_version,
+            diff=row.diff_summary,
             started_at=row.started_at,
             finished_at=row.finished_at,
-            findings=[
-                FindingOut(
-                    rule_id=f.rule_id,
-                    family=f.family,
-                    severity=f.severity,
-                    weight=f.weight,
-                    confidence=f.confidence,
-                    message=f.message,
-                    file_path=f.file_path,
-                    line=f.line,
-                    evidence=f.evidence,
-                )
-                for f in row.findings
-            ],
+            findings=findings,
+            breakdown=breakdown(findings),
         )
 
 
