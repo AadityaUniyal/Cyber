@@ -63,7 +63,7 @@ def _get_or_create_analysis(
         return session.scalars(query).one()
 
 
-def _unpack(data: bytes) -> tuple[PackageContents | None, RuleFinding | None]:
+def unpack(data: bytes) -> tuple[PackageContents | None, RuleFinding | None]:
     """Contents of a tarball, or the finding that explains why it was refused."""
     with tempfile.TemporaryDirectory(prefix="ps-analyze-") as scratch:
         root = Path(scratch) / "pkg"
@@ -112,20 +112,33 @@ def _baseline(
         data = store.get(row.artifact_key)
     except Exception:  # a lost baseline only disables the diff rules
         return None
-    contents, _ = _unpack(data)
-    return snapshot(_facts(row), contents, ruleset)
+    return baseline_snapshot(_facts(row), data, ruleset)
 
 
 def _run_rules(
     session: Session, version: PackageVersion, store: ArtifactStore, ruleset: Ruleset
 ) -> tuple[list[RuleFinding], Snapshot, Snapshot | None]:
     assert version.artifact_key is not None  # noqa: S101 - checked by the caller
-    contents, refused = _unpack(store.get(version.artifact_key))
-    current = snapshot(_facts(version), contents, ruleset)
+    previous = _baseline(session, version, store, ruleset)
+    return evaluate_tarball(_facts(version), store.get(version.artifact_key), previous, ruleset)
+
+
+def evaluate_tarball(
+    facts: VersionFacts, data: bytes, previous: Snapshot | None, ruleset: Ruleset
+) -> tuple[list[RuleFinding], Snapshot, Snapshot | None]:
+    """Every static, metadata and diff finding for one tarball. No database or storage:
+    the evaluation harness (eval/) calls this too, so it measures the production path."""
+    contents, refused = unpack(data)
+    current = snapshot(facts, contents, ruleset)
     if refused:
         current.static.append(refused)
-    previous = _baseline(session, version, store, ruleset)
     return evaluate(current, previous), current, previous
+
+
+def baseline_snapshot(facts: VersionFacts, data: bytes, ruleset: Ruleset) -> Snapshot:
+    """Snapshot of a previous release, for the diff rules."""
+    contents, _ = unpack(data)
+    return snapshot(facts, contents, ruleset)
 
 
 def analyze_package_version(
