@@ -44,3 +44,32 @@ def test_s3_store_against_real_service() -> None:
     store.put(key, io.BytesIO(b"tarball"), 7)
     assert store.exists(key)
     assert store.get(key) == b"tarball"
+
+
+class _RacingClient:
+    """head_bucket says missing, create_bucket says another process just made it."""
+
+    def __init__(self, code: str) -> None:
+        self.code = code
+
+    def head_bucket(self, Bucket: str) -> None:
+        from botocore.exceptions import ClientError
+
+        raise ClientError({"Error": {"Code": "404"}}, "HeadBucket")
+
+    def create_bucket(self, Bucket: str) -> None:
+        from botocore.exceptions import ClientError
+
+        raise ClientError({"Error": {"Code": self.code}}, "CreateBucket")
+
+
+@pytest.mark.parametrize("code", ["BucketAlreadyOwnedByYou", "BucketAlreadyExists"])
+def test_ensure_bucket_tolerates_a_concurrent_create(code: str) -> None:
+    S3ArtifactStore(_RacingClient(code), "artifacts").ensure_bucket()
+
+
+def test_ensure_bucket_still_raises_other_errors() -> None:
+    from botocore.exceptions import ClientError
+
+    with pytest.raises(ClientError):
+        S3ArtifactStore(_RacingClient("AccessDenied"), "artifacts").ensure_bucket()

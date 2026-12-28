@@ -79,7 +79,13 @@ class S3ArtifactStore:
         try:
             self._client.head_bucket(Bucket=self._bucket)
         except ClientError:
-            self._client.create_bucket(Bucket=self._bucket)
+            try:
+                self._client.create_bucket(Bucket=self._bucket)
+            except ClientError as exc:
+                # Worker processes start together on a fresh stack and race to create it.
+                code = exc.response.get("Error", {}).get("Code")
+                if code not in {"BucketAlreadyOwnedByYou", "BucketAlreadyExists"}:
+                    raise
 
     def exists(self, key: str) -> bool:
         from botocore.exceptions import ClientError
