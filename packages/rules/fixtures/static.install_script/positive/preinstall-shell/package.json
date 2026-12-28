@@ -1,0 +1,1 @@
+{"name": "fixture-preinstall", "version": "1.0.0", "scripts": {"preinstall": "sh ./scripts/prepare.sh"}}

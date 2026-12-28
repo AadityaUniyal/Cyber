@@ -1,0 +1,1 @@
+{"name": "fixture-clean", "version": "1.0.0", "scripts": {"build": "tsc", "test": "node --test", "prepare": "npm run build"}}
