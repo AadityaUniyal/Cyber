@@ -1,5 +1,21 @@
 """Database models and session helpers shared by the API and workers."""
 
-from packsentinel_core.db.models import Base, IngestStatus, Package, PackageVersion
+from packsentinel_core.db.models import (
+    Analysis,
+    AnalysisStatus,
+    Base,
+    Finding,
+    IngestStatus,
+    Package,
+    PackageVersion,
+)
 
-__all__ = ["Base", "IngestStatus", "Package", "PackageVersion"]
+__all__ = [
+    "Analysis",
+    "AnalysisStatus",
+    "Base",
+    "Finding",
+    "IngestStatus",
+    "Package",
+    "PackageVersion",
+]

@@ -17,6 +17,7 @@ WORKDIR /app
 # 1) Dependencies only, so this layer is cached until uv.lock changes.
 COPY pyproject.toml uv.lock .python-version ./
 COPY packages/core/pyproject.toml packages/core/
+COPY packages/rules/pyproject.toml packages/rules/
 COPY apps/api/pyproject.toml apps/api/
 COPY apps/worker/pyproject.toml apps/worker/
 COPY apps/cli/pyproject.toml apps/cli/
@@ -24,6 +25,7 @@ RUN uv sync --frozen --no-dev --no-install-workspace
 
 # 2) Our own code.
 COPY packages/core packages/core
+COPY packages/rules packages/rules
 COPY apps/api apps/api
 COPY apps/worker apps/worker
 COPY apps/cli apps/cli

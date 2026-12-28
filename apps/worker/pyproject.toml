@@ -5,6 +5,7 @@ description = "PackSentinel background workers: fetch, analyze, score"
 requires-python = ">=3.12"
 dependencies = [
   "packsentinel-core",
+  "packsentinel-rules",
   "celery[redis]>=5.4",
   "httpx>=0.28",
   "boto3>=1.35",
@@ -12,6 +13,7 @@ dependencies = [
 
 [tool.uv.sources]
 packsentinel-core = { workspace = true }
+packsentinel-rules = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]
