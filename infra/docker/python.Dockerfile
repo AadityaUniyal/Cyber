@@ -1,7 +1,7 @@
 # One image for every Python service (api, worker, cli); docker compose picks the command.
 # Build from the repository root:  docker build -f infra/docker/python.Dockerfile .
 
-FROM python:3.13-slim AS runtime
+FROM python:3.15-slim AS runtime
 
 COPY --from=ghcr.io/astral-sh/uv:0.11 /uv /usr/local/bin/uv
 
