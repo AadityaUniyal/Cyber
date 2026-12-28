@@ -7,21 +7,34 @@ with an ID, a weight, a rationale and test fixtures.
 
 ### Static signals (package contents)
 
-| Rule ID | What it detects | Why it matters |
-|---------|-----------------|----------------|
-| `static.install_script` | `preinstall` / `install` / `postinstall` in `package.json` | Code runs automatically at install time; most npm malware uses this |
-| `static.child_process` | `child_process.exec/spawn`, `execSync` | Spawning shells from a library is rare and powerful |
-| `static.eval_dynamic` | `eval`, `new Function`, `vm.runIn*` on non-literal input | Common way to run hidden payloads |
-| `static.obfuscation_entropy` | High-entropy strings, long base64/hex blobs, `\x` escape runs | Payload hiding |
-| `static.obfuscator_signature` | Patterns from common JS obfuscators (`_0x` identifiers) | Rare in legitimate source |
-| `static.sensitive_paths` | Reads of `~/.ssh`, `~/.npmrc`, `~/.aws`, browser profile, wallet paths | Credential theft |
-| `static.env_harvest` | Serializing all of `process.env` and sending it out | Token theft from CI |
-| `static.raw_ip_network` | HTTP/DNS to hard-coded IPs, paste sites, webhook/Discord/Telegram URLs | Exfiltration channels |
-| `static.binary_dropper` | Downloads a file then makes it executable / runs it | Second-stage malware |
-| `static.minified_in_src` | Minified or bundled code outside `dist/` in a small package | Hides intent from reviewers |
+Implemented in M3 (`packages/rules`). Weights are starting values, to be tuned on the
+validation set (doc 11).
 
-Implementation: Semgrep rules for code patterns, YARA for byte/string patterns, and small
-Python checks for entropy and `package.json` structure.
+| Rule ID | Sev. | Weight | What it detects | Why it matters |
+|---------|------|-------:|-----------------|----------------|
+| `static.install_script` | medium | 15 | `preinstall` / `install` / `postinstall` script (confidence 0.3 for known build tools such as `node-gyp rebuild`) | Code runs automatically at install time; most npm malware uses this |
+| `static.install_script_payload` | high | 25 | The install script (or inline `node -e`) has network, process, env-harvesting or eval capabilities | The combination rule: install-time code that can reach out |
+| `static.child_process` | medium | 8 | `require("child_process")` / `node:child_process` | Spawning shells from a library is rare and powerful |
+| `static.eval_dynamic` | high | 12 | `eval` on non-literals, `new Function`, `vm.runIn*`, `vm.Script` (JS files only) | Common way to run hidden payloads |
+| `static.high_entropy_blob` | medium | 12 | A 200+ character token with Shannon entropy ≥ 5 bits/char | Packed or encrypted payloads |
+| `static.encoded_string_run` | medium | 12 | 24+ consecutive `\x..` / `\u00..` escapes, or `String.fromCharCode` with 20+ codes | Strings hidden from reviewers and scanners |
+| `static.obfuscator_signature` | high | 20 | 15+ `_0x…` identifiers in one file (javascript-obfuscator output) | Rare in legitimate source |
+| `static.sensitive_paths` | high | 20 | `.ssh`, SSH keys, `.npmrc`, `.pypirc`, `.aws/credentials`, Docker/kube configs, browser profiles, wallet paths | Credential theft |
+| `static.env_harvest` | high | 25 | `JSON.stringify(process.env)`, or walking every env key in a file that also does network I/O | Token theft from CI |
+| `static.exfil_endpoint` | high | 25 | Discord webhooks, Telegram bot API, raw paste sites, request bins, tunnels and OAST domains | Known exfiltration channels |
+| `static.raw_ip_network` | medium | 12 | URLs or connections to hard-coded public IPv4 addresses | No DNS name to block or attribute |
+| `static.binary_dropper` | high | 15 | Download + `chmod +x` / `0o755` + execute in one file | Second-stage malware |
+| `static.minified_in_src` | low | 3 | A 3,000+ character line outside `dist/`, `build/`, `*.min.js` in a package of ≤ 20 code files | Hides intent from reviewers |
+| `static.unsafe_archive` | critical | 70 | The tarball is refused by the safe extractor (traversal, links, bombs) | npm's own tooling never produces such archives |
+
+Implementation (ADR 0008): a small built-in engine instead of Semgrep/YARA. Pattern rules
+are YAML files (regexes, line exclusions, per-file minimum match counts, file-type limits);
+rules that need logic (entropy, `package.json` parsing, co-occurrence) are Python
+functions. Every rule has positive and negative fixtures that CI runs, each pattern is
+timed against adversarial input, a rule reports at most 20 findings, and a crashing rule
+produces an `info` note instead of aborting the analysis. `static.unsafe_archive` is
+emitted by the worker, not by a rule. The ruleset hash covers the engine version, every
+YAML file and the Python rule module, so any rule change triggers re-analysis.
 
 ### Metadata signals (registry information)
 
@@ -75,7 +88,9 @@ fake AWS key, so `dyn.honeytoken_exfil` is close to a certain indicator.
 score = min(100, Σ weight(rule) × confidence(finding))
 ```
 
-- Each rule has a weight (0–60) and findings have a confidence (0–1).
+- Each rule has a weight (0–70) and findings have a confidence (0–1).
+- **Each rule counts once**, at its strongest finding: forty `eval` calls are not forty
+  times worse than one. Breadth across rules is what raises the score.
 - **Combination rules** add weight when signals co-occur, because co-occurrence is what
   separates malware from normal code. Example: `install_script` + `network` + `env_harvest`
   is far more serious than any of them alone.
@@ -96,6 +111,23 @@ Thresholds are per-project policy; these are defaults to be tuned on the validat
 Once there is a labeled dataset, train a simple, interpretable model (logistic regression
 or gradient-boosted trees) on rule outputs as features. Keep it only if it beats v1 on the
 held-out set, and keep per-feature contributions so verdicts stay explainable.
+
+## M3 spot check (not an evaluation)
+
+Six well-known packages were analyzed end to end while building M3. This only checks for
+obvious false positives; the real measurement is doc 11.
+
+| Package | Verdict | Score | Why |
+|---------|---------|------:|-----|
+| left-pad 1.3.0, express 4.21.2, lodash 4.17.21, axios 1.7.9 | allow | 0 | no findings |
+| node-gyp 10.2.0 | allow | 8 | uses `child_process` (expected for a build tool) |
+| esbuild 0.24.0 | warn | 48 | `postinstall` downloads and runs a platform binary |
+
+Two false positives found this way were fixed: copying `{ ...process.env }` for a child
+process was counted as harvesting (esbuild), and Python build helpers that call `eval`
+were scanned with JavaScript patterns (node-gyp). esbuild still warns, which is accurate:
+its install script really does fetch and execute a binary. Metadata and diff signals (M4)
+are meant to separate that long-standing behavior from a new one.
 
 ## Known limitations (to state openly in the report)
 

@@ -70,13 +70,20 @@ erDiagram
 | package_version_id | uuid FK | |
 | analyzer_version | text | semver of the engine |
 | ruleset_hash | text | hash of the rules used |
-| status | enum | `queued`, `running`, `done`, `error` |
-| score | smallint | 0–100 |
+| status | enum | `running`, `done`, `error` |
+| score | int | 0–100 |
 | verdict | enum | `allow`, `warn`, `block`, `error` |
-| external_label | enum null | e.g. `malicious` from OSV `MAL-` |
-| dynamic_ran | bool | |
+| error | text null | exception class when `status = error` |
+| truncated | bool | some files were too large or binary to scan |
+| external_label | enum null | e.g. `malicious` from OSV `MAL-` (planned) |
+| dynamic_ran | bool | (planned, M6) |
 | started_at / finished_at | timestamptz | |
 | | | unique (`package_version_id`, `analyzer_version`, `ruleset_hash`) |
+
+> **Implemented in M3** (migration `c2c7745dce31`). There is no `queued` status: the row
+> is created by the worker when it starts, so "queued" is simply "no current analysis
+> yet". Old analyses are kept when the ruleset changes; the API reports only the one that
+> matches the running analyzer version and ruleset hash.
 
 **`finding`**
 | column | type | notes |
@@ -86,7 +93,9 @@ erDiagram
 | rule_id | text | e.g. `diff.new_install_script` |
 | family | enum | `static`, `meta`, `diff`, `dynamic` |
 | severity | enum | `info`, `low`, `medium`, `high`, `critical` |
-| weight | smallint | contribution to the score |
+| weight | int | rule weight; the score uses `weight × confidence` |
+| confidence | float | 0–1 |
+| message | text | human-readable explanation |
 | file_path, line | text, int | nullable |
 | evidence | text | **size-limited, untrusted**: always escaped when displayed |
 

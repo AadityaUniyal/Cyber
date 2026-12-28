@@ -17,8 +17,8 @@ Scopes: `package:read`, `scan:write`, `scan:read`, `policy:write`, `admin`.
 ### Packages
 | Method | Path | Scope | Description |
 |--------|------|-------|-------------|
-| GET | `/packages/{eco}/{name}/{version}` | `package:read` | Latest analysis: score, verdict, findings |
-| POST | `/packages/{eco}/{name}/{version}/analyze` | `package:read` | Request analysis; returns `202` + analysis ID if not cached |
+| GET | `/packages/{eco}/{name}/{version}` | `package:read` | Ingest status plus the analysis made by the current ruleset: score, verdict, findings (`null` until it exists) |
+| POST | `/packages/{eco}/{name}/{version}/analyze` | `package:read` | Request analysis; `202` when work was queued, `200` when a current analysis already exists |
 | GET | `/packages/{eco}/{name}/{version}/diff` | `package:read` | Capability delta vs previous version |
 | GET | `/analyses/{id}` | `package:read` | Status and result of one analysis |
 
