@@ -5,13 +5,13 @@ from collections.abc import Awaitable, Callable
 from typing import Annotated, Literal
 
 import redis.asyncio as aioredis
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, Request, Response, status
 from pydantic import BaseModel
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from packsentinel_core import __version__
-from packsentinel_core.config import Settings, get_settings
+from packsentinel_core.config import Settings
 
 router = APIRouter(tags=["health"])
 
@@ -36,18 +36,14 @@ async def healthz() -> Liveness:
     return Liveness()
 
 
-def get_readiness_checks(
-    settings: Annotated[Settings, Depends(get_settings)],
-) -> dict[str, Check]:
+def get_readiness_checks(request: Request) -> dict[str, Check]:
     """Dependencies the API cannot serve traffic without. Overridden in tests."""
+    settings: Settings = request.app.state.settings
+    engine: AsyncEngine = request.app.state.engine
 
     async def check_postgres() -> None:
-        engine = create_async_engine(settings.database_url.get_secret_value())
-        try:
-            async with engine.connect() as conn:
-                await conn.execute(text("SELECT 1"))
-        finally:
-            await engine.dispose()
+        async with engine.connect() as conn:
+            await conn.execute(text("SELECT 1"))
 
     async def check_redis() -> None:
         client = aioredis.from_url(settings.redis_url)

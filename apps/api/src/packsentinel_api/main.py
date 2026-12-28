@@ -3,21 +3,38 @@
 Run locally with:  uv run uvicorn packsentinel_api.main:app --reload
 """
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from packsentinel_api.deps import CeleryDispatcher, Dispatcher
 from packsentinel_api.health import router as health_router
 from packsentinel_core import __version__
-from packsentinel_core.config import Settings, get_settings
+from packsentinel_core.config import Environment, Settings, get_settings
+from packsentinel_core.db.session import make_async_engine, make_async_session_factory
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, dispatcher: Dispatcher | None = None) -> FastAPI:
     settings = settings or get_settings()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        engine = make_async_engine(settings)
+        app.state.settings = settings
+        app.state.engine = engine
+        app.state.sessions = make_async_session_factory(engine)
+        app.state.dispatcher = dispatcher or CeleryDispatcher(settings.redis_url)
+        yield
+        await engine.dispose()
+
     app = FastAPI(
         title="PackSentinel API",
         version=__version__,
+        lifespan=lifespan,
         # Interactive docs are handy in development but expand attack surface in production.
-        docs_url="/docs" if settings.environment != "production" else None,
+        docs_url=None if settings.environment is Environment.PRODUCTION else "/docs",
         redoc_url=None,
     )
     app.add_middleware(
