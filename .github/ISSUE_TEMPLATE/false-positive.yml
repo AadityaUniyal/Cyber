@@ -1,0 +1,27 @@
+name: False positive / false negative
+description: A package got the wrong verdict
+labels: ["detection"]
+body:
+  - type: input
+    id: package
+    attributes:
+      label: Package
+      placeholder: npm:name@1.2.3
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - False positive (legitimate package flagged)
+        - False negative (malicious package allowed)
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: Score, rules that fired, and why you think the verdict is wrong. Link advisories; never attach malware.
+    validations:
+      required: true
