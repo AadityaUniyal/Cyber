@@ -1,0 +1,87 @@
+name: Demo gate
+
+# M6 exit criterion: with the full stack and the harmless demo fixtures, the action
+# passes a clean lockfile and blocks a lockfile that installs the "hijacked" release.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - "action/**"
+      - "apps/api/**"
+      - "apps/cli/**"
+      - "apps/worker/**"
+      - "packages/**"
+      - "examples/demo-gate/**"
+      - "compose*.yaml"
+      - "infra/docker/**"
+      - ".github/workflows/demo-gate.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: Clean passes, hijack is blocked
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Lockfiles match the fixtures
+        run: |
+          python3 examples/demo-gate/publish.py --lockfiles-only
+          git diff --exit-code examples/demo-gate/lockfiles
+
+      - name: Start the stack with the demo registry
+        run: docker compose -f compose.yaml -f compose.demo.yaml up -d --build api worker verdaccio
+
+      - name: Wait for the API and the registry
+        run: |
+          for _ in $(seq 1 60); do
+            if curl -fsS http://localhost:8000/healthz > /dev/null &&
+               curl -fsS http://localhost:4873/-/ping > /dev/null; then exit 0; fi
+            sleep 3
+          done
+          echo "::error::stack did not become ready"; exit 1
+
+      - name: Publish the fixtures
+        run: python3 examples/demo-gate/publish.py
+
+      - name: Scan the clean lockfile (must pass)
+        uses: ./action
+        with:
+          api-url: http://localhost:8000
+          lockfile: examples/demo-gate/lockfiles/clean/package-lock.json
+          registry-hosts: localhost
+          timeout: "180"
+          comment: "false"
+
+      - name: Scan the hijacked lockfile (must block)
+        id: hijack
+        uses: ./action
+        with:
+          api-url: http://localhost:8000
+          lockfile: examples/demo-gate/lockfiles/hijack/package-lock.json
+          registry-hosts: localhost
+          timeout: "180"
+          comment: "false"
+          fail: "false"
+
+      - name: The hijack was blocked
+        env:
+          CODE: ${{ steps.hijack.outputs.exit-code }}
+          VERDICT: ${{ steps.hijack.outputs.verdict }}
+        run: |
+          echo "verdict=$VERDICT exit=$CODE"
+          [[ "$CODE" == "2" && "$VERDICT" == "block" ]]
+
+      - name: Service logs
+        if: failure()
+        run: docker compose -f compose.yaml -f compose.demo.yaml logs --tail 200 api worker verdaccio
