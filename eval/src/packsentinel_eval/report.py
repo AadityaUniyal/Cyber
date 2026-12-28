@@ -52,6 +52,8 @@ def load_notes(path: Path | None) -> dict[str, dict[str, str]]:
 
 
 def _system_rows(results: Sequence[Result]) -> list[str]:
+    # Without positives, precision is 0 or undefined by construction: not worth printing.
+    has_positives = any(r.label is Label.MALICIOUS for r in results)
     rows = [
         "| System | Level | Precision | Recall (95% CI) | FPR (95% CI) | F1 |",
         "|---|---|---|---|---|---|",
@@ -61,7 +63,8 @@ def _system_rows(results: Sequence[Result]) -> list[str]:
         for level, predict in levels:
             c = confusion(results, predict)
             rows.append(
-                f"| {system.name} | {level} | {pct(c.precision)} | {pct(c.recall)}"
+                f"| {system.name} | {level} | {pct(c.precision if has_positives else None)}"
+                f" | {pct(c.recall)}"
                 f"{ci(bootstrap_ci(results, predict, _recall))} | {pct(c.fpr)}"
                 f"{ci(bootstrap_ci(results, predict, _fpr))} | {pct(c.f1)} |"
             )
@@ -139,18 +142,23 @@ def render(results: Sequence[Result], run: dict[str, Any], notes: dict[str, dict
         "|---|---|---|---|---|",
     ]
     for t, c in pr_curve(results, range(10, 100, 10)):
-        out.append(f"| {t} | {pct(c.precision)} | {pct(c.recall)} | {pct(c.fpr)} | {c.fp} |")
+        precision = c.precision if malicious else None
+        out.append(f"| {t} | {pct(precision)} | {pct(c.recall)} | {pct(c.fpr)} | {c.fp} |")
 
     patterns: dict[str, list[Result]] = {}
     for r in malicious:
         patterns.setdefault(r.pattern or "unlabelled", []).append(r)
-    out += [
-        "",
-        "### Synthetic cases by attack pattern",
-        "",
-        "| Pattern | Cases | Blocked | Warned (not blocked) | Allowed |",
-        "|---|---|---|---|---|",
-    ]
+    out += (
+        []
+        if not malicious
+        else [
+            "",
+            "### Malicious samples by attack pattern",
+            "",
+            "| Pattern | Cases | Blocked | Warned (not blocked) | Allowed |",
+            "|---|---|---|---|---|",
+        ]
+    )
     for pattern, items in sorted(patterns.items()):
         blocked = sum(r.score >= block for r in items)
         warned = sum(warn <= r.score < block for r in items)
@@ -196,12 +204,18 @@ def render(results: Sequence[Result], run: dict[str, Any], notes: dict[str, dict
         "",
         *_counter_rows(fp_categories, "Category"),
         "",
-        f"### Malicious cases not blocked ({len(fns)})",
-        "",
-        *fn_rows,
-        "",
-        *_counter_rows(fn_categories, "Category"),
-        "",
+        *(
+            [
+                f"### Malicious samples not blocked ({len(fns)})",
+                "",
+                *fn_rows,
+                "",
+                *_counter_rows(fn_categories, "Category"),
+                "",
+            ]
+            if malicious
+            else []
+        ),
         "## Not measured in this run",
         "",
         *[f"- {line}" for line in run.get("not_measured", [])],

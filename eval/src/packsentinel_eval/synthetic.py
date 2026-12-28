@@ -70,5 +70,7 @@ def load_case(case_dir: Path) -> Sample:
 
 
 def load(root: Path) -> Iterator[Sample]:
+    if not root.is_dir():
+        return
     for case_dir in sorted(p for p in root.iterdir() if (p / "case.yaml").is_file()):
         yield load_case(case_dir)

@@ -193,4 +193,4 @@ def test_cli_run_refuses_unfrozen_ruleset_then_runs(tmp_path: Path) -> None:
         str(md),
     ]
     assert cli.main(args) == 0
-    assert "Synthetic cases by attack pattern" in md.read_text(encoding="utf-8")
+    assert "Malicious samples by attack pattern" in md.read_text(encoding="utf-8")
