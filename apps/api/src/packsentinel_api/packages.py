@@ -44,6 +44,7 @@ class AnalysisOut(BaseModel):
     analyzer_version: str
     ruleset_hash: str
     truncated: bool
+    baseline_version: str | None  # release the diff rules compared against
     started_at: datetime
     finished_at: datetime | None
     findings: list[FindingOut]
@@ -58,6 +59,7 @@ class AnalysisOut(BaseModel):
             analyzer_version=row.analyzer_version,
             ruleset_hash=row.ruleset_hash,
             truncated=row.truncated,
+            baseline_version=row.baseline_version,
             started_at=row.started_at,
             finished_at=row.finished_at,
             findings=[

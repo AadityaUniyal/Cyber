@@ -57,6 +57,7 @@ def mark_fetched(db_path: Path, *, analyzed: bool, ruleset_hash: str | None = No
                     ruleset_hash=ruleset_hash or current_ruleset_hash(),
                     status=AnalysisStatus.DONE,
                     score=25,
+                    baseline_version="0.9.0",
                     verdict=Verdict.ALLOW,
                     findings=[
                         Finding(
@@ -111,6 +112,7 @@ def test_get_includes_current_analysis_and_findings(client: TestClient, db_path:
     mark_fetched(db_path, analyzed=True)
     analysis = client.get(f"{BASE}/demo/1.0.0").json()["analysis"]
     assert (analysis["status"], analysis["score"], analysis["verdict"]) == ("done", 25, "allow")
+    assert analysis["baseline_version"] == "0.9.0"
     [finding] = analysis["findings"]
     assert finding["rule_id"] == "static.env_harvest"
     assert (finding["file_path"], finding["line"]) == ("index.js", 3)
