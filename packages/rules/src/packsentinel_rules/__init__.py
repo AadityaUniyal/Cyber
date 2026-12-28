@@ -10,6 +10,7 @@ from packsentinel_rules.engine import (
     load_package,
     load_ruleset,
 )
+from packsentinel_rules.scoring import Score, score_findings
 
 __all__ = [
     "ENGINE_VERSION",
@@ -18,6 +19,8 @@ __all__ = [
     "PackageFile",
     "Rule",
     "Ruleset",
+    "Score",
     "load_package",
     "load_ruleset",
+    "score_findings",
 ]
