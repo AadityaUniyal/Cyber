@@ -166,3 +166,15 @@ def test_markdown_escapes_untrusted_text() -> None:
 def test_report_links_need_a_web_url() -> None:
     assert report_url("", item("a", "warn")) is None
     assert report_url("https://w", {"name": "git-dep", "version": None}) is None
+
+
+def test_comment_file_is_written_alongside_text(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    mock_api(monkeypatch, [scan_body("warn", [item("good", "warn", reason="risk score 45")])])
+    comment = tmp_path / "comment.md"
+    args = ["scan", str(write_lock(tmp_path)), "--comment-file", str(comment)]
+    result = runner.invoke(app, args)
+    assert result.exit_code == ExitCode.PASS  # warn passes unless --strict
+    assert "WARN" in result.stdout
+    assert comment.read_text(encoding="utf-8").startswith(COMMENT_MARKER)

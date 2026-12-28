@@ -215,6 +215,10 @@ def scan(
     web_url: Annotated[
         str, typer.Option(envvar="PACKSENTINEL_WEB_URL", help="Dashboard URL for report links.")
     ] = "",
+    comment_file: Annotated[
+        Path | None,
+        typer.Option(help="Also write the Markdown pull request comment to this file."),
+    ] = None,
     source: Annotated[str, typer.Option(hidden=True)] = "cli",
 ) -> None:
     """Check every package a lockfile installs. Exit 0 pass, 1 warn (--strict), 2 block, 3 error."""
@@ -262,6 +266,11 @@ def scan(
     except httpx.HTTPError as exc:
         raise _fail(f"API request failed: {exc}") from exc
 
+    if comment_file is not None:
+        try:
+            comment_file.write_text(render_markdown(result, web_url), encoding="utf-8")
+        except OSError as exc:
+            raise _fail(f"cannot write {comment_file}: {exc}") from exc
     if output_format is Format.JSON:
         typer.echo(render_json(result))
     elif output_format is Format.MARKDOWN:
