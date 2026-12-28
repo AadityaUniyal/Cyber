@@ -1,0 +1,13 @@
+id: static.child_process
+severity: medium
+weight: 8
+description: >
+  The package loads Node's child_process module, which can run arbitrary programs.
+  Common in build tools and CLIs, rare in plain libraries, and used by most npm malware
+  to launch a second stage. Low weight on its own; it matters in combination.
+message: Loads child_process (can execute system commands)
+patterns:
+  - require\(\s*['"`](?:node:)?child_process['"`]\s*\)
+  - \bfrom\s+['"](?:node:)?child_process['"]
+  - \bimport\(\s*['"`](?:node:)?child_process['"`]\s*\)
+  - process\.binding\(\s*['"]spawn_sync['"]\s*\)
