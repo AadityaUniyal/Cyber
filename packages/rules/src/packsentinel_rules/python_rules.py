@@ -174,3 +174,52 @@ def binary_dropper(rule: PythonRule, pkg: PackageContents) -> Iterator[Finding]:
                 line=f.line_of(make_exec.start()),
                 evidence=evidence(f.line_text(make_exec.start())),
             )
+
+
+SCRIPT_TARGET = re.compile(
+    r"\b(?:node|nodejs)\s+(?:--?[\w-]+(?:=\S+)?\s+)*(?P<js>[\w./@-]+\.(?:c|m)?js)\b"
+    r"|\b(?:sh|bash)\s+(?P<sh>[\w./@-]+\.sh)\b"
+    r"|\bpython3?\s+(?P<py>[\w./@-]+\.py)\b"
+)
+INLINE_NODE = re.compile(r"\bnode\s+(?:-e|--eval|-p|--print)\s+(?P<code>.+)$")
+CHILD_PROCESS = re.compile(r"\bchild_process\b|\bexecSync\s*\(|\bspawnSync\s*\(")
+CAPABILITIES = {
+    "network": NETWORK_SEND,
+    "process execution": CHILD_PROCESS,
+    "environment harvesting": re.compile(f"{ENV_SERIALIZED.pattern}|{ENV_ENUMERATED.pattern}"),
+    "dynamic code execution": re.compile(r"\beval\s*\(|\bnew\s+Function\s*\("),
+}
+
+
+def capabilities_of(code: str) -> list[str]:
+    return [name for name, pattern in CAPABILITIES.items() if pattern.search(code)]
+
+
+@python_rule(
+    "static.install_script_payload",
+    Severity.HIGH,
+    25,
+    """
+    Code that runs automatically at install time (the file an install hook executes, or
+    inline `node -e` code) can reach the network, spawn processes, read the whole
+    environment or evaluate dynamic code. This combination is the core of most npm
+    malware: the user never calls the package, installing it is enough.
+    """,
+)
+def install_script_payload(rule: PythonRule, pkg: PackageContents) -> Iterator[Finding]:
+    for hook, command in install_scripts(pkg).items():
+        targets: list[tuple[str, str]] = []
+        if inline := INLINE_NODE.search(command):
+            targets.append(("package.json", inline.group("code")))
+        for m in SCRIPT_TARGET.finditer(command):
+            path = m.group("js") or m.group("sh") or m.group("py")
+            if (script := pkg.file(path)) is not None:
+                targets.append((script.path, script.text))
+        for path, code in targets:
+            caps = capabilities_of(code)
+            if caps:
+                yield rule.finding(
+                    f"{hook} runs code with {', '.join(caps)}",
+                    file_path=path,
+                    evidence=evidence(f"{hook}: {command}"),
+                )
