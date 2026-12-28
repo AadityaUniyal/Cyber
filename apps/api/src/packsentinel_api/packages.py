@@ -17,7 +17,7 @@ from sqlalchemy.orm import selectinload
 
 from packsentinel_api.deps import DispatcherDep, SessionDep
 from packsentinel_core.db import Analysis, AnalysisStatus, IngestStatus, Package, PackageVersion
-from packsentinel_core.domain import Ecosystem, Severity, SignalFamily, Verdict
+from packsentinel_core.domain import Ecosystem, Severity, SignalFamily, Verdict, family_of
 from packsentinel_core.packages import InvalidPackageRef, PackageRef
 from packsentinel_rules import ANALYZER_VERSION, load_ruleset, score_findings
 from packsentinel_rules import Finding as RuleFinding
@@ -51,9 +51,7 @@ def breakdown(findings: list[FindingOut]) -> list[ContributionOut]:
         for f in findings
     )
     return [
-        ContributionOut(
-            rule_id=rule_id, family=SignalFamily(rule_id.split(".", 1)[0]), points=round(p, 1)
-        )
+        ContributionOut(rule_id=rule_id, family=family_of(rule_id), points=round(p, 1))
         for rule_id, p in sorted(score.contributions.items(), key=lambda kv: -abs(kv[1]))
     ]
 

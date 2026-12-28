@@ -16,7 +16,7 @@ from typing import Any, Protocol
 
 import yaml
 
-from packsentinel_core.domain import Severity, SignalFamily
+from packsentinel_core.domain import Severity, SignalFamily, family_of
 
 ENGINE_VERSION = "0.2.0"
 # Stored on every analysis; with the ruleset hash it says which code produced a result.
@@ -44,7 +44,7 @@ class Finding:
 
     @property
     def family(self) -> SignalFamily:
-        return SignalFamily(self.rule_id.split(".", 1)[0])
+        return family_of(self.rule_id)
 
     @property
     def points(self) -> float:

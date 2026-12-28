@@ -3,7 +3,7 @@ rule pages and for explaining a finding next to its evidence."""
 
 from dataclasses import dataclass
 
-from packsentinel_core.domain import Severity, SignalFamily
+from packsentinel_core.domain import Severity, SignalFamily, family_of
 from packsentinel_rules.analysis import (
     ESTABLISHED_RULE,
     ESTABLISHED_WEIGHT,
@@ -11,6 +11,8 @@ from packsentinel_rules.analysis import (
     UNSAFE_ARCHIVE_WEIGHT,
 )
 from packsentinel_rules.context import CONTEXT_RULES
+from packsentinel_rules.dynamic import DESCRIPTIONS as DYNAMIC_DESCRIPTIONS
+from packsentinel_rules.dynamic import RULES as DYNAMIC_RULES
 from packsentinel_rules.engine import Ruleset
 
 
@@ -23,7 +25,7 @@ class RuleInfo:
 
     @property
     def family(self) -> SignalFamily:
-        return SignalFamily(self.id.split(".", 1)[0])
+        return family_of(self.id)
 
 
 # Findings the analyzer emits itself rather than through a registered rule.
@@ -51,4 +53,8 @@ def rule_catalog(ruleset: Ruleset) -> list[RuleInfo]:
     infos = [RuleInfo(r.id, r.severity, r.weight, r.description) for r in ruleset.rules]
     infos += [RuleInfo(r.id, r.severity, r.weight, r.description) for r in CONTEXT_RULES]
     infos += BUILT_IN
+    infos += [
+        RuleInfo(rule_id, severity, weight, DYNAMIC_DESCRIPTIONS[rule_id])
+        for rule_id, (severity, weight) in DYNAMIC_RULES.items()
+    ]
     return sorted(infos, key=lambda r: r.id)

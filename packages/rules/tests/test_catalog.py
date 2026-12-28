@@ -11,7 +11,9 @@ def test_catalog_covers_every_family_with_unique_ids_and_descriptions() -> None:
         SignalFamily.STATIC,
         SignalFamily.META,
         SignalFamily.DIFF,
+        SignalFamily.DYNAMIC,
     }
     assert {"static.unsafe_archive", "meta.established_package", "diff.new_capability"} <= set(ids)
+    assert "dyn.honeytoken_exfil" in ids
     assert all(len(r.description) > 30 for r in catalog)
     assert ids == sorted(ids)
