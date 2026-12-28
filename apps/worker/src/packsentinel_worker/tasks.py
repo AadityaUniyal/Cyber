@@ -14,7 +14,7 @@ from packsentinel_core.db.session import make_session_factory
 from packsentinel_core.packages import PackageRef
 from packsentinel_rules import Ruleset, load_ruleset
 from packsentinel_worker.analyze import NotAnalyzableError, analyze_package_version
-from packsentinel_worker.celery_app import QUEUE_ANALYZE, QUEUE_FETCH, celery_app
+from packsentinel_worker.celery_app import QUEUE_ANALYZE, celery_app
 from packsentinel_worker.ingest import RetryableIngestError, ingest_package_version
 from packsentinel_worker.npm_registry import NpmRegistry
 from packsentinel_worker.storage import ArtifactStore, S3ArtifactStore
@@ -47,7 +47,7 @@ def ping() -> str:
 
 @celery_app.task(name="packsentinel.ingest", bind=True, max_retries=3)  # type: ignore[untyped-decorator]
 def ingest(self: Any, ref_text: str, fetch_previous: bool = True) -> dict[str, Any]:
-    """Fetch, verify and store one package version; then queue its predecessor for diffing."""
+    """Fetch, verify and store a version and the release before it, then queue analysis."""
     ref = PackageRef.parse(ref_text)
     deps = get_deps()
     with deps.sessions() as session:
@@ -70,20 +70,25 @@ def ingest(self: Any, ref_text: str, fetch_previous: bool = True) -> dict[str, A
         analyzable = version.artifact_key is not None
         version_id = str(version.id)
 
-    if fetch_previous and analyzable:
-        analyze.apply_async(args=[version_id], queue=QUEUE_ANALYZE)
-
-    # The diff analyzer (M4) needs the previous release too. One level only, no recursion.
+    # The diff rules compare with the previous release, so fetch it first, in this task:
+    # queuing it separately would race the analysis. One level only, no recursion. If it
+    # cannot be fetched, the analysis simply runs without a baseline.
     if fetch_previous and status is IngestStatus.FETCHED and previous:
         prev_ref = PackageRef(ref.ecosystem, ref.name, previous)
-        ingest.apply_async(args=[str(prev_ref), False], queue=QUEUE_FETCH)
+        with deps.sessions() as session:
+            ingest_package_version(
+                prev_ref, session=session, registry=deps.registry, store=deps.store
+            )
+
+    if fetch_previous and analyzable:
+        analyze.apply_async(args=[version_id], queue=QUEUE_ANALYZE)
 
     return {"ref": str(ref), "status": status.value, "error": error, "previous_version": previous}
 
 
 @celery_app.task(name="packsentinel.analyze")  # type: ignore[untyped-decorator]
 def analyze(version_id: str) -> dict[str, Any]:
-    """Run the static ruleset over a stored version and save the scored result."""
+    """Run every rule family over a stored version and save the scored result."""
     deps = get_deps()
     with deps.sessions() as session:
         try:

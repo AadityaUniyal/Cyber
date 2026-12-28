@@ -1,4 +1,5 @@
-"""Static analysis: unpack a stored artifact, run the ruleset, score it, save the result.
+"""Analysis: unpack a stored artifact (and the previous release), run every rule family,
+score the findings and save the result.
 
 Step 2 of the pipeline (docs/06-workflows.md, W2). Idempotent like ingestion: one Analysis
 row per (version, analyzer version, ruleset hash). A finished analysis is returned as is;
@@ -17,7 +18,17 @@ from sqlalchemy.orm import Session
 
 from packsentinel_core.db import Analysis, AnalysisStatus, Finding, PackageVersion
 from packsentinel_core.domain import Severity, Verdict
-from packsentinel_rules import ANALYZER_VERSION, Ruleset, load_package, score_findings
+from packsentinel_rules import (
+    ANALYZER_VERSION,
+    PackageContents,
+    Ruleset,
+    Snapshot,
+    VersionFacts,
+    evaluate,
+    load_package,
+    score_findings,
+    snapshot,
+)
 from packsentinel_rules import Finding as RuleFinding
 from packsentinel_worker.archive import UnsafeArchiveError, safe_extract_tgz
 from packsentinel_worker.storage import ArtifactStore
@@ -55,22 +66,69 @@ def _get_or_create_analysis(
         return session.scalars(query).one()
 
 
-def _run_rules(data: bytes, ruleset: Ruleset) -> tuple[list[RuleFinding], bool]:
+def _unpack(data: bytes) -> tuple[PackageContents | None, RuleFinding | None]:
+    """Contents of a tarball, or the finding that explains why it was refused."""
     with tempfile.TemporaryDirectory(prefix="ps-analyze-") as scratch:
         root = Path(scratch) / "pkg"
         try:
             safe_extract_tgz(io.BytesIO(data), root)
         except UnsafeArchiveError as exc:
-            finding = RuleFinding(
+            return None, RuleFinding(
                 UNSAFE_ARCHIVE_RULE,
                 Severity.CRITICAL,
                 UNSAFE_ARCHIVE_WEIGHT,
                 f"Tarball refused by the safe extractor: {exc.reason}",
                 evidence=str(exc)[:200] or None,
             )
-            return [finding], False
-        pkg = load_package(root)
-        return ruleset.run(pkg), bool(pkg.skipped)
+        return load_package(root), None
+
+
+def _facts(row: PackageVersion) -> VersionFacts:
+    return VersionFacts(
+        name=row.package.name,
+        version=row.version,
+        published_at=row.published_at,
+        package_created_at=row.package.first_published_at,
+        maintainers=tuple(row.maintainers or ()),
+        has_provenance=row.has_provenance,
+        unpacked_bytes=row.unpacked_bytes,
+    )
+
+
+def _baseline(
+    session: Session, version: PackageVersion, store: ArtifactStore, ruleset: Ruleset
+) -> Snapshot | None:
+    """Snapshot of the previous release, if it was fetched. Missing is not an error: the
+    package may be new, or the previous fetch may have failed."""
+    if not version.previous_version:
+        return None
+    row = session.scalars(
+        select(PackageVersion).where(
+            PackageVersion.package_id == version.package_id,
+            PackageVersion.version == version.previous_version,
+            PackageVersion.artifact_key.is_not(None),
+        )
+    ).first()
+    if row is None or row.artifact_key is None:
+        return None
+    try:
+        data = store.get(row.artifact_key)
+    except Exception:  # a lost baseline only disables the diff rules
+        return None
+    contents, _ = _unpack(data)
+    return snapshot(_facts(row), contents, ruleset)
+
+
+def _run_rules(
+    session: Session, version: PackageVersion, store: ArtifactStore, ruleset: Ruleset
+) -> tuple[list[RuleFinding], Snapshot, Snapshot | None]:
+    assert version.artifact_key is not None  # noqa: S101 - checked by the caller
+    contents, refused = _unpack(store.get(version.artifact_key))
+    current = snapshot(_facts(version), contents, ruleset)
+    if refused:
+        current.static.append(refused)
+    previous = _baseline(session, version, store, ruleset)
+    return evaluate(current, previous), current, previous
 
 
 def analyze_package_version(
@@ -90,7 +148,7 @@ def analyze_package_version(
     analysis.error = None
     session.commit()  # the row is now durable, so the error path below can update it
     try:
-        findings, truncated = _run_rules(store.get(version.artifact_key), ruleset)
+        findings, current, previous = _run_rules(session, version, store, ruleset)
     except Exception as exc:
         session.rollback()
         analysis.status = AnalysisStatus.ERROR
@@ -117,7 +175,8 @@ def analyze_package_version(
     ]
     analysis.score = score.value
     analysis.verdict = score.verdict
-    analysis.truncated = truncated
+    analysis.truncated = bool(current.contents and current.contents.skipped)
+    analysis.baseline_version = previous.facts.version if previous else None
     analysis.status = AnalysisStatus.DONE
     analysis.finished_at = datetime.now(UTC)
     session.commit()

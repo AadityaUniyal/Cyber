@@ -19,7 +19,6 @@ from packsentinel_worker.analyze import (
 from packsentinel_worker.storage import InMemoryArtifactStore
 
 RULESET = load_ruleset()
-KEY = "npm/sha512/ab/abc.tgz"
 
 
 def tgz(*files: tuple[str, bytes]) -> bytes:
@@ -33,7 +32,7 @@ def tgz(*files: tuple[str, bytes]) -> bytes:
 
 
 CLEAN = tgz(
-    ("package/package.json", b'{"name":"demo","version":"1.0.0"}'),
+    ("package/package.json", b'{"name":"demo","version":"1.0.0","repository":"github:a/demo"}'),
     ("package/index.js", b"module.exports = (a, b) => a + b;\n"),
 )
 # Reads every environment variable and posts it out from an install hook.
@@ -62,14 +61,24 @@ def session() -> Iterator[Session]:
         yield s
 
 
-def stored_version(session: Session, store: InMemoryArtifactStore, data: bytes) -> uuid.UUID:
-    store.put(KEY, io.BytesIO(data), len(data))
-    version = PackageVersion(
-        package=Package(ecosystem=Ecosystem.NPM, name="demo"), version="1.0.0", artifact_key=KEY
+def stored_version(
+    session: Session,
+    store: InMemoryArtifactStore,
+    data: bytes,
+    *,
+    version: str = "1.0.0",
+    previous: str | None = None,
+    **facts: object,
+) -> uuid.UUID:
+    key = f"npm/sha512/{version}.tgz"
+    store.put(key, io.BytesIO(data), len(data))
+    pkg = session.scalars(select(Package)).first() or Package(ecosystem=Ecosystem.NPM, name="demo")
+    row = PackageVersion(
+        package=pkg, version=version, artifact_key=key, previous_version=previous, **facts
     )
-    session.add(version)
+    session.add(row)
     session.commit()
-    return version.id
+    return row.id
 
 
 def analyze(
@@ -153,3 +162,32 @@ def test_version_without_artifact_is_not_analyzable(session: Session) -> None:
     session.commit()
     with pytest.raises(NotAnalyzableError):
         analyze(session, InMemoryArtifactStore(), version.id)
+
+
+def test_previous_release_is_the_diff_baseline(session: Session) -> None:
+    store = InMemoryArtifactStore()
+    stored_version(session, store, CLEAN, maintainers=["alice"])
+    vid = stored_version(
+        session, store, HOSTILE, version="1.0.1", previous="1.0.0", maintainers=["mallory"]
+    )
+    result = analyze(session, store, vid)
+    rules = {f.rule_id for f in result.findings}
+    assert result.baseline_version == "1.0.0"
+    assert {"diff.new_capability", "diff.new_install_script", "meta.maintainer_change"} <= rules
+    assert result.verdict is Verdict.BLOCK
+
+
+def test_missing_baseline_artifact_only_disables_diff(session: Session) -> None:
+    store = InMemoryArtifactStore()
+    stored_version(session, store, CLEAN)
+    vid = stored_version(session, store, CLEAN, version="1.0.1", previous="1.0.0")
+    store.objects.pop("npm/sha512/1.0.0.tgz")
+    result = analyze(session, store, vid)
+    assert result.status is AnalysisStatus.DONE
+    assert result.baseline_version is None
+
+
+def test_unfetched_previous_release_means_no_baseline(session: Session) -> None:
+    store = InMemoryArtifactStore()
+    vid = stored_version(session, store, CLEAN, version="2.0.0", previous="1.9.0")
+    assert analyze(session, store, vid).baseline_version is None
