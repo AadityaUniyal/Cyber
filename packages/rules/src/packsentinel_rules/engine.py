@@ -297,7 +297,7 @@ def _fingerprint() -> str:
 
 def load_ruleset() -> Ruleset:
     # Importing these modules registers their rules (PYTHON_RULES, CONTEXT_RULES).
-    from packsentinel_rules import meta_rules, python_rules  # noqa: F401
+    from packsentinel_rules import diff_rules, meta_rules, python_rules  # noqa: F401
 
     rules: list[Rule] = [PatternRule.from_dict(yaml.safe_load(text)) for text in _yaml_rules()]
     rules.extend(PYTHON_RULES)
