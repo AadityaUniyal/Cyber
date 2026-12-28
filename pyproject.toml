@@ -9,6 +9,7 @@ dependencies = [
   "packsentinel-worker",
   "packsentinel-cli",
   "packsentinel-rules",
+  "packsentinel-eval",
 ]
 
 [dependency-groups]
@@ -25,7 +26,7 @@ dev = [
 package = false
 
 [tool.uv.workspace]
-members = ["packages/core", "apps/api", "apps/worker", "apps/cli", "packages/rules"]
+members = ["packages/core", "apps/api", "apps/worker", "apps/cli", "packages/rules", "eval"]
 
 [tool.uv.sources]
 packsentinel-core = { workspace = true }
@@ -33,13 +34,14 @@ packsentinel-api = { workspace = true }
 packsentinel-worker = { workspace = true }
 packsentinel-cli = { workspace = true }
 packsentinel-rules = { workspace = true }
+packsentinel-eval = { workspace = true }
 
 # ---------------------------------------------------------------- ruff
 [tool.ruff]
 line-length = 100
 target-version = "py312"
 # Rule fixtures are deliberately hostile-looking test data, not project code.
-extend-exclude = ["apps/web", "packages/rules/fixtures"]
+extend-exclude = ["apps/web", "packages/rules/fixtures", "eval/fixtures"]
 
 [tool.ruff.lint]
 select = [
@@ -56,7 +58,7 @@ select = [
 [tool.ruff.lint.isort]
 known-first-party = [
   "packsentinel_core", "packsentinel_api", "packsentinel_worker", "packsentinel_cli",
-  "packsentinel_rules",
+  "packsentinel_rules", "packsentinel_eval",
 ]
 
 [tool.ruff.lint.per-file-ignores]
@@ -67,9 +69,9 @@ known-first-party = [
 python_version = "3.12"
 strict = true
 warn_unreachable = true
-mypy_path = ["packages/core/src", "packages/rules/src", "apps/api/src", "apps/worker/src", "apps/cli/src"]
+mypy_path = ["packages/core/src", "packages/rules/src", "apps/api/src", "apps/worker/src", "apps/cli/src", "eval/src"]
 explicit_package_bases = true
-exclude = ["^packages/rules/fixtures/"]
+exclude = ["^packages/rules/fixtures/", "^eval/fixtures/"]
 
 [[tool.mypy.overrides]]
 module = ["celery.*", "kombu.*", "boto3.*", "botocore.*", "yaml.*"]
@@ -84,4 +86,4 @@ disallow_untyped_calls = false
 [tool.pytest.ini_options]
 addopts = "-ra --strict-markers --import-mode=importlib"
 markers = ["integration: needs the docker compose stack (PACKSENTINEL_INTEGRATION=1)"]
-testpaths = ["packages", "apps/api", "apps/worker", "apps/cli"]
+testpaths = ["packages", "apps/api", "apps/worker", "apps/cli", "eval"]

@@ -1,0 +1,27 @@
+[project]
+name = "packsentinel-eval"
+version = "0.1.0"
+description = "PackSentinel evaluation harness: datasets, metrics, baselines, report (docs/11)"
+requires-python = ">=3.12"
+dependencies = [
+  "packsentinel-core",
+  "packsentinel-rules",
+  "packsentinel-worker",
+  "httpx>=0.28",
+  "pyyaml>=6.0",
+]
+
+[project.scripts]
+packsentinel-eval = "packsentinel_eval.cli:main"
+
+[tool.uv.sources]
+packsentinel-core = { workspace = true }
+packsentinel-rules = { workspace = true }
+packsentinel-worker = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/packsentinel_eval"]

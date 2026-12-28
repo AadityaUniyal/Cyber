@@ -24,7 +24,7 @@ jobs:
       - run: uv sync --frozen
       - run: uv run ruff check .
       - run: uv run ruff format --check .
-      - run: uv run mypy packages apps
+      - run: uv run mypy packages apps eval
       - run: uv run pytest --cov --cov-report=term-missing --cov-fail-under=80
 
   web:
