@@ -1,76 +1,83 @@
+import Link from "next/link";
 import { Suspense } from "react";
 
-import { ApiStatus, ApiStatusFallback } from "@/components/api-status";
+import { LookupForm } from "@/components/lookup-form";
+import { VerdictBadge } from "@/components/verdict";
+import { getRecentAnalyses } from "@/lib/api";
+import { formatDate } from "@/lib/display";
+import { packagePath } from "@/lib/package-ref";
 
 const signals = [
-  {
-    name: "Static analysis",
-    detail: "Install scripts, obfuscation, credential-file access, exfiltration channels.",
-  },
-  {
-    name: "Registry metadata",
-    detail: "Package age, maintainer changes, typosquatting, provenance.",
-  },
-  {
-    name: "Version diff",
-    detail: "Capabilities a release gained since the previous version.",
-  },
-  {
-    name: "Sandbox",
-    detail: "Install under gVisor with honeytokens; record network, file and process activity.",
-  },
+  { name: "Static analysis", detail: "Install scripts, obfuscation, credential-file access, exfiltration channels." },
+  { name: "Registry metadata", detail: "Package age, maintainer changes, typosquatting, provenance." },
+  { name: "Version diff", detail: "Capabilities a release gained since the previous version." },
+  { name: "Sandbox", detail: "Install under gVisor with honeytokens (milestone M7)." },
 ];
+
+const examples = ["left-pad@1.3.0", "esbuild@0.24.0", "crossenv@0.0.2-security"];
 
 export default function Home() {
   return (
-    <div className="flex flex-1 flex-col">
-      <header className="border-b border-zinc-200 dark:border-zinc-800">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
-          <span className="font-semibold tracking-tight">PackSentinel</span>
-          <Suspense fallback={<ApiStatusFallback />}>
-            <ApiStatus />
-          </Suspense>
-        </div>
-      </header>
+    <>
+      <h1 className="max-w-2xl text-4xl font-semibold tracking-tight">
+        Catch malicious npm packages before they are installed.
+      </h1>
+      <p className="mt-4 max-w-2xl text-lg text-zinc-600 dark:text-zinc-400">
+        Advisory scanners only know about malware someone has already reported. PackSentinel
+        analyzes each package version first and explains its verdict.
+      </p>
+      <LookupForm />
+      <p className="mt-2 text-sm text-zinc-500">
+        Try{" "}
+        {examples.map((e, i) => (
+          <span key={e}>
+            {i > 0 && ", "}
+            <code className="font-mono">{e}</code>
+          </span>
+        ))}
+        .
+      </p>
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-16">
-        <h1 className="max-w-2xl text-4xl font-semibold tracking-tight">
-          Catch malicious npm packages before they are installed.
-        </h1>
-        <p className="mt-4 max-w-2xl text-lg text-zinc-600 dark:text-zinc-400">
-          Advisory scanners only know about malware someone has already reported. PackSentinel
-          analyzes each package version first and explains its verdict.
-        </p>
+      <section className="mt-14" aria-labelledby="recent-heading">
+        <h2 id="recent-heading" className="text-lg font-semibold">Recently analyzed</h2>
+        <Suspense fallback={<p className="mt-3 text-sm text-zinc-500">Loading…</p>}>
+          <RecentAnalyses />
+        </Suspense>
+      </section>
 
-        <form className="mt-10 flex max-w-xl gap-2" aria-label="Package lookup">
-          <input
-            name="package"
-            placeholder="left-pad@1.3.0"
-            disabled
-            className="flex-1 rounded-md border border-zinc-300 bg-transparent px-3 py-2 font-mono text-sm disabled:opacity-60 dark:border-zinc-700"
-          />
-          <button
-            type="submit"
-            disabled
-            className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900"
+      <section className="mt-14 grid gap-4 sm:grid-cols-2" aria-label="Detection signals">
+        {signals.map((signal) => (
+          <div key={signal.name} className="rounded-lg border border-zinc-200 p-5 dark:border-zinc-800">
+            <h2 className="font-medium">{signal.name}</h2>
+            <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{signal.detail}</p>
+          </div>
+        ))}
+      </section>
+    </>
+  );
+}
+
+async function RecentAnalyses() {
+  const result = await getRecentAnalyses(10);
+  if (!result.ok) return <p className="mt-3 text-sm text-zinc-500">{result.message}</p>;
+  if (result.data.length === 0) {
+    return <p className="mt-3 text-sm text-zinc-500">Nothing analyzed yet with the current rules.</p>;
+  }
+  return (
+    <ul className="mt-3 divide-y divide-zinc-200 rounded-lg border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
+      {result.data.map((a) => (
+        <li key={`${a.name}@${a.version}`}>
+          <Link
+            href={packagePath({ ecosystem: a.ecosystem, name: a.name, version: a.version })}
+            className="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-900"
           >
-            Analyze
-          </button>
-        </form>
-        <p className="mt-2 text-sm text-zinc-500">Package lookup arrives in milestone M5.</p>
-
-        <section className="mt-16 grid gap-4 sm:grid-cols-2" aria-label="Detection signals">
-          {signals.map((signal) => (
-            <div
-              key={signal.name}
-              className="rounded-lg border border-zinc-200 p-5 dark:border-zinc-800"
-            >
-              <h2 className="font-medium">{signal.name}</h2>
-              <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{signal.detail}</p>
-            </div>
-          ))}
-        </section>
-      </main>
-    </div>
+            <span className="font-mono">{a.name}@{a.version}</span>
+            <span className="ml-auto tabular-nums text-zinc-500">{a.score ?? "–"}</span>
+            {a.verdict && <VerdictBadge verdict={a.verdict} size="sm" />}
+            <span className="w-24 text-right text-xs text-zinc-500">{formatDate(a.finished_at)}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
