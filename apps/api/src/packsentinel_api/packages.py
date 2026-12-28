@@ -1,0 +1,144 @@
+"""Package lookup and analysis requests (docs/09-api-design.md#packages).
+
+Authentication and rate limiting arrive in M9 (threat model T8/T9). Until then the API is
+only bound to 127.0.0.1 in the compose stack and must not be exposed publicly.
+"""
+
+from datetime import datetime
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException, Path, Response, status
+from pydantic import BaseModel
+from sqlalchemy import Select, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+
+from packsentinel_api.deps import DispatcherDep, SessionDep
+from packsentinel_core.db import IngestStatus, Package, PackageVersion
+from packsentinel_core.domain import Ecosystem
+from packsentinel_core.packages import InvalidPackageRef, PackageRef
+
+router = APIRouter(prefix="/api/v1", tags=["packages"])
+
+
+class PackageVersionOut(BaseModel):
+    ecosystem: Ecosystem
+    name: str
+    version: str
+    ingest_status: IngestStatus
+    ingest_error: str | None
+    integrity: str | None
+    sha512: str | None
+    size_bytes: int | None
+    artifact_key: str | None
+    published_at: datetime | None
+    maintainers: list[str]
+    has_provenance: bool | None
+    has_install_script: bool | None
+    previous_version: str | None
+    file_count: int | None
+    unpacked_bytes: int | None
+    fetched_at: datetime | None
+
+    @classmethod
+    def from_row(cls, row: PackageVersion) -> "PackageVersionOut":
+        return cls(
+            ecosystem=row.package.ecosystem,
+            name=row.package.name,
+            version=row.version,
+            ingest_status=row.ingest_status,
+            ingest_error=row.ingest_error,
+            integrity=row.integrity,
+            sha512=row.sha512,
+            size_bytes=row.size_bytes,
+            artifact_key=row.artifact_key,
+            published_at=row.published_at,
+            maintainers=row.maintainers,
+            has_provenance=row.has_provenance,
+            has_install_script=row.has_install_script,
+            previous_version=row.previous_version,
+            file_count=row.file_count,
+            unpacked_bytes=row.unpacked_bytes,
+            fetched_at=row.fetched_at,
+        )
+
+
+EcosystemPath = Annotated[Ecosystem, Path()]
+# ``path`` converter: scoped names contain a slash once URL-decoded (@scope/name).
+NamePath = Annotated[str, Path(max_length=214)]
+VersionPath = Annotated[str, Path(max_length=256)]
+
+
+def _ref(ecosystem: Ecosystem, name: str, version: str) -> PackageRef:
+    try:
+        return PackageRef(ecosystem, name, version)
+    except InvalidPackageRef as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)) from exc
+
+
+def _version_query(ref: PackageRef) -> Select[PackageVersion]:
+    return (
+        select(PackageVersion)
+        .join(Package)
+        .where(
+            Package.ecosystem == ref.ecosystem,
+            Package.name == ref.name,
+            PackageVersion.version == ref.version,
+        )
+        .options(selectinload(PackageVersion.package))
+    )
+
+
+async def _get_or_create(session: AsyncSession, ref: PackageRef) -> PackageVersion:
+    if found := (await session.scalars(_version_query(ref))).first():
+        return found
+    pkg = (
+        await session.scalars(
+            select(Package).where(Package.ecosystem == ref.ecosystem, Package.name == ref.name)
+        )
+    ).first()
+    try:
+        async with session.begin_nested():
+            if pkg is None:
+                pkg = Package(ecosystem=ref.ecosystem, name=ref.name)
+                session.add(pkg)
+            session.add(PackageVersion(package=pkg, version=ref.version))
+    except IntegrityError:
+        pass  # created concurrently by another request
+    await session.commit()
+    return (await session.scalars(_version_query(ref))).one()
+
+
+@router.get("/packages/{ecosystem}/{name:path}/{version}", response_model=PackageVersionOut)
+async def get_package_version(
+    ecosystem: EcosystemPath, name: NamePath, version: VersionPath, session: SessionDep
+) -> PackageVersionOut:
+    ref = _ref(ecosystem, name, version)
+    row = (await session.scalars(_version_query(ref))).first()
+    if row is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"{ref} has not been requested")
+    return PackageVersionOut.from_row(row)
+
+
+@router.post(
+    "/packages/{ecosystem}/{name:path}/{version}/analyze",
+    response_model=PackageVersionOut,
+    status_code=status.HTTP_202_ACCEPTED,
+    responses={200: {"description": "Already fetched; nothing queued"}},
+)
+async def analyze_package_version(
+    ecosystem: EcosystemPath,
+    name: NamePath,
+    version: VersionPath,
+    response: Response,
+    session: SessionDep,
+    dispatcher: DispatcherDep,
+) -> PackageVersionOut:
+    ref = _ref(ecosystem, name, version)
+    row = await _get_or_create(session, ref)
+    if row.ingest_status is IngestStatus.FETCHED:
+        response.status_code = status.HTTP_200_OK
+    else:
+        await dispatcher.enqueue_ingest(ref)  # pending or a previous error: (re)queue it
+    return PackageVersionOut.from_row(row)

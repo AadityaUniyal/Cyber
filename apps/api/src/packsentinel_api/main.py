@@ -11,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from packsentinel_api.deps import CeleryDispatcher, Dispatcher
 from packsentinel_api.health import router as health_router
+from packsentinel_api.packages import router as packages_router
 from packsentinel_core import __version__
 from packsentinel_core.config import Environment, Settings, get_settings
 from packsentinel_core.db.session import make_async_engine, make_async_session_factory
@@ -45,6 +46,7 @@ def create_app(settings: Settings | None = None, dispatcher: Dispatcher | None =
         allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
     )
     app.include_router(health_router)
+    app.include_router(packages_router)
     return app
 
 
