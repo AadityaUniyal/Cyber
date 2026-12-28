@@ -8,7 +8,7 @@ certificate), reads what the package sends and logs it as JSON lines on stdout:
     {"kind": "tcp", "port": 443, "tls": true, "data": "<base64, at most 64 KiB>"}
 
 Nothing is ever forwarded anywhere. Standard library only: the image copies this one file.
-Run:  python sinkhole.py --ip 10.99.0.2 --cert cert.pem --key key.pem
+Run:  python sinkhole.py [--ip 10.99.0.2] --cert cert.pem --key key.pem
 """
 
 import argparse
@@ -202,11 +202,14 @@ def serve(ip: str, cert: str | None, key: str | None, bind: str = "0.0.0.0") -> 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="PackSentinel sandbox sinkhole")
-    parser.add_argument("--ip", required=True, help="address to answer every DNS lookup with")
+    parser.add_argument(
+        "--ip", default="auto", help="address to answer DNS lookups with; auto = this container's"
+    )
     parser.add_argument("--cert")
     parser.add_argument("--key")
     args = parser.parse_args()
-    serve(args.ip, args.cert, args.key)
+    ip = socket.gethostbyname(socket.gethostname()) if args.ip == "auto" else args.ip
+    serve(ip, args.cert, args.key)
 
 
 if __name__ == "__main__":
