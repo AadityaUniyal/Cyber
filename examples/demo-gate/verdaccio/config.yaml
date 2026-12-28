@@ -1,0 +1,18 @@
+# Local registry for the CI-gate demo only. No uplinks: it never proxies the public
+# registry, so it serves nothing but the demo fixtures. Anyone may publish to the demo
+# scope, which is fine for a throwaway container bound to 127.0.0.1 and to CI.
+storage: /verdaccio/storage/data
+auth:
+  htpasswd:
+    file: /verdaccio/storage/htpasswd
+    max_users: -1
+uplinks: {}
+packages:
+  "@packsentinel-demo/*":
+    access: $all
+    publish: $all
+    unpublish: $all
+  "**":
+    access: $all
+    publish: $authenticated
+log: { type: stdout, format: pretty, level: warn }
