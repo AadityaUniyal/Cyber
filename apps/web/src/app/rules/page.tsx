@@ -8,6 +8,7 @@ const FAMILIES: { id: Family; title: string; intro: string }[] = [
   { id: "static", title: "Package contents", intro: "Patterns in the files of the version being analyzed." },
   { id: "meta", title: "Registry metadata", intro: "Facts from the registry: age, maintainers, name, provenance." },
   { id: "diff", title: "Changes since the previous release", intro: "What this version gained compared with the one before it." },
+  { id: "dynamic", title: "Sandbox behavior", intro: "What the package did when installed and imported in an isolated sandbox seeded with fake credentials." },
 ];
 
 export default function RulesPage() {

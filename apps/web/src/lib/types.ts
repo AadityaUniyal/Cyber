@@ -43,6 +43,9 @@ export interface Analysis {
   truncated: boolean;
   baseline_version: string | null;
   diff: DiffSummary | null;
+  dynamic_status: "queued" | "done" | "error" | "unavailable" | null;
+  dynamic_runtime: string | null;
+  dynamic_detail: string | null;
   started_at: string;
   finished_at: string | null;
   findings: Finding[];

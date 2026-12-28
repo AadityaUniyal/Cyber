@@ -10,7 +10,7 @@ import { ScoreMeter, VerdictBadge } from "@/components/verdict";
 import { getPackageVersion, getRuleset } from "@/lib/api";
 import { formatBytes, formatDate } from "@/lib/display";
 import { refFromSegments } from "@/lib/package-ref";
-import type { PackageVersion, Rule } from "@/lib/types";
+import type { Analysis, PackageVersion, Rule } from "@/lib/types";
 
 export default function PackagePage({ params, searchParams }: PageProps<"/packages/[ecosystem]/[...ref]">) {
   return (
@@ -61,7 +61,8 @@ async function Report({
   const fetchFailed = data.ingest_status === "error" && !data.artifact_key;
   const unfinished = !fetchFailed && (!analysis || analysis.status === "running");
   // Wait only when work was just requested; otherwise nothing may be queued, so offer to.
-  const inProgress = unfinished && (requested || analysis?.status === "running");
+  const sandboxQueued = analysis?.status === "done" && analysis.dynamic_status === "queued";
+  const inProgress = (unfinished && (requested || analysis?.status === "running")) || sandboxQueued;
   const notAnalyzed = unfinished && !inProgress;
 
   return (
@@ -121,6 +122,8 @@ async function Report({
               <ScoreBreakdown items={analysis.breakdown} />
             </div>
           </section>
+
+          <SandboxStatus analysis={analysis} />
 
           <section className="mt-12" aria-labelledby="diff-heading">
             <h2 id="diff-heading" className="text-lg font-semibold">
@@ -183,3 +186,25 @@ function Facts({ data }: { data: PackageVersion }) {
   );
 }
 
+
+const SANDBOX_TEXT: Record<NonNullable<Analysis["dynamic_status"]>, string> = {
+  queued: "Running in the sandbox. The score may still rise; this page refreshes on its own.",
+  done: "Installed and imported in the sandbox. Its behavior is part of the score.",
+  error: "The sandbox run failed, so behavior was not checked. The verdict uses the other signals only.",
+  unavailable: "No safe sandbox was available, so behavior was not checked. The verdict uses the other signals only.",
+};
+
+function SandboxStatus({ analysis }: { analysis: Analysis }) {
+  if (!analysis.dynamic_status) return null;
+  const warn = analysis.dynamic_status === "error" || analysis.dynamic_status === "unavailable";
+  return (
+    <section className="mt-8" aria-labelledby="sandbox-heading">
+      <h2 id="sandbox-heading" className="text-lg font-semibold">Sandbox</h2>
+      <p className={`mt-2 text-sm ${warn ? "text-[#8a5a00] dark:text-[#fbb315]" : "text-zinc-600 dark:text-zinc-400"}`}>
+        {SANDBOX_TEXT[analysis.dynamic_status]}
+        {analysis.dynamic_runtime && ` Runtime: ${analysis.dynamic_runtime}.`}
+        {analysis.dynamic_detail && ` ${analysis.dynamic_detail}.`}
+      </p>
+    </section>
+  );
+}
