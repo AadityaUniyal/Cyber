@@ -35,6 +35,25 @@ Scoped npm names (`@scope/name`) are URL-encoded: `/packages/npm/%40scope%2Fname
 | GET | `/scans/{id}` | `scan:read` | Status and per-package verdicts after policy |
 | GET | `/projects/{id}/scans` | `scan:read` | History, paginated |
 
+> **Implemented in M6, before projects exist:** `POST /api/v1/scans` and
+> `GET /api/v1/scans/{id}[?final=true]`. Until projects and API keys arrive in M9, the
+> policy is sent inside the scan request and stored on the scan. Gate decisions are
+> computed when the scan is read, so polling shows analyses as they finish.
+> `final=true` applies the policy's `on_timeout` to analyses that have not finished.
+>
+> Each item gets one gate verdict: `allow`, `pending`, `warn`, `error` or `block`. The
+> worst item decides the scan, ranked block > error > warn > pending > allow, so a
+> package that could not be checked is never let through quietly. In order:
+> 1. A deny-list entry blocks.
+> 2. A lockfile integrity hash that differs from the registry's blocks.
+> 3. An allow-list entry allows.
+> 4. A failed fetch or analysis is an error.
+> 5. Otherwise the score is compared with the thresholds.
+> 6. A release younger than `min_release_age_hours` is held at warn at least.
+>
+> Git, file and foreign-registry entries are reported with the `on_unverifiable` verdict
+> (default `warn`).
+
 ### Policy, overrides, keys
 | Method | Path | Scope |
 |--------|------|-------|
@@ -47,6 +66,25 @@ Scoped npm names (`@scope/name`) are URL-encoded: `/packages/npm/%40scope%2Fname
 `GET /healthz` (liveness), `GET /readyz` (DB + Redis reachable). No auth.
 
 ## Example: submit a scan
+
+The M6 request (no project yet; the CLI builds it from `package-lock.json`):
+
+```http
+POST /api/v1/scans
+Content-Type: application/json
+
+{
+  "source": "github-action",
+  "commit_sha": "3f2a9e1",
+  "policy": {"warn_threshold": 40, "block_threshold": 70, "min_release_age_hours": 72,
+             "allow": [], "deny": [{"package": "event-stream@3.3.6", "reason": "known bad"}],
+             "on_timeout": "error", "on_unverifiable": "warn"},
+  "packages": [{"name": "express", "version": "4.21.2", "integrity": "sha512-...", "dev": false}],
+  "unverifiable": [{"name": "internal-lib", "spec": "git+ssh://...", "reason": "not installed from a registry"}]
+}
+```
+
+The planned project-scoped form, kept for M9:
 
 ```http
 POST /api/v1/projects/7d1c.../scans

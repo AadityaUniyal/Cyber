@@ -11,10 +11,11 @@ runner and returns `allow`, `warn` or `block`, with the evidence behind the verd
 [![CI](https://github.com/AadityaUniyal/Cyber/actions/workflows/ci.yml/badge.svg)](https://github.com/AadityaUniyal/Cyber/actions/workflows/ci.yml)
 [![Security](https://github.com/AadityaUniyal/Cyber/actions/workflows/security.yml/badge.svg)](https://github.com/AadityaUniyal/Cyber/actions/workflows/security.yml)
 
-> **Status:** M5 (dashboard) complete. Look up an npm package version at
-> http://localhost:3000 and get a verdict with its score breakdown, a before/after diff
-> against the previous release, and every finding with its evidence. The CI gate (M6)
-> comes next.
+> **Status:** M6 (CI gate) complete. `packsentinel scan` checks every package a
+> `package-lock.json` installs, and a GitHub Action posts the result on the pull
+> request and fails the check on block. The [demo](examples/demo-gate/) shows a hijacked
+> release being blocked. The dashboard at http://localhost:3000 explains each verdict.
+> The dynamic sandbox (M7) comes next.
 
 ## How it works
 
@@ -52,6 +53,16 @@ curl http://localhost:8000/readyz # {"status":"ready",...}
 open http://localhost:3000        # dashboard: look up e.g. esbuild@0.24.0
 
 uv run packsentinel analyze npm:left-pad@1.3.0   # same analysis from the terminal; exit code = verdict
+uv run packsentinel scan path/to/package-lock.json  # gate a whole lockfile: 0 pass, 2 block, 3 error
+```
+
+Gate pull requests with the GitHub Action (the API must be reachable from the runner):
+
+```yaml
+- uses: AadityaUniyal/Cyber/action@main
+  with:
+    api-url: https://packsentinel.example.internal
+    policy: .github/packsentinel-policy.json   # optional: thresholds, cooldown, allow/deny
 ```
 
 Run the checks that CI runs:
@@ -67,9 +78,11 @@ cd apps/web && corepack pnpm install && corepack pnpm lint && corepack pnpm type
 |------|------------------|
 | `packages/core` | Shared settings, domain types, DB models and Alembic migrations |
 | `packages/rules` | Detection engine: static, metadata and diff rules, scoring, fixtures |
-| `apps/api` | FastAPI service (health probes, package lookup/analyze, rule catalog, recent analyses) |
+| `apps/api` | FastAPI service (health probes, package lookup/analyze, lockfile scans, rule catalog) |
 | `apps/worker` | Celery workers: npm client, safe extractor, artifact store, ingestion, analysis |
-| `apps/cli` | `packsentinel` CLI |
+| `apps/cli` | `packsentinel` CLI: `analyze` one version, `scan` a lockfile (text, JSON, PR comment) |
+| `action/` | Composite GitHub Action: scan, job summary, PR comment, fail on block |
+| `examples/demo-gate` | Harmless fixtures, a local registry and lockfiles for the CI gate demo |
 | `apps/web` | Next.js dashboard: package lookup, report with breakdown/diff/findings, rule catalog |
 | `infra/` | Dockerfiles and service config |
 
@@ -94,7 +107,7 @@ plan and roadmap, plus the [architecture decision records](docs/adr/).
 | M3 | Static analysis rules ✅ |
 | M4 | Metadata and diff analysis ✅ |
 | M5 | Scoring and dashboard lookup ✅ |
-| M6 | CLI, scans API, GitHub Action |
+| M6 | CLI, scans API, GitHub Action ✅ |
 | M7 | Dynamic sandbox |
 | M8 | Evaluation report |
 | M9 | Hardening and v1.0 |

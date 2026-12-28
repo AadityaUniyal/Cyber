@@ -52,7 +52,8 @@ not analysis time, so re-analyzing the same version gives the same answer.
 | `meta.established_package` | info | **−15** | Dampener, see Scoring |
 
 Not implemented, with reasons: `meta.fresh_version` depends on *when* you ask, so it
-belongs in the CI policy as a cooldown (M6), not in a cached analysis; `meta.readme_mismatch`
+belongs in the CI policy as a cooldown, not in a cached analysis (implemented in M6 as
+`min_release_age_hours`, which holds younger releases at warn at least); `meta.readme_mismatch`
 needs a corpus of popular READMEs and is deferred. Scope confusion (`@someone/react`) is
 deliberately not flagged: scopes are owned, and every scoped fork would match.
 

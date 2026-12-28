@@ -121,6 +121,12 @@ erDiagram
 **`scan_item`**: `scan_id`, `package_version_id`, `analysis_id`, `verdict_applied`
 (after policy and overrides), `reason`.
 
+> **As built in M6:** `scan` has `id`, `source`, `repository`, `commit_sha`,
+> `policy jsonb` (as sent), `unverifiable jsonb` and `created_at`. `scan_item` has
+> `scan_id`, `package_version_id`, `integrity` (from the lockfile) and `dev`, unique per
+> scan. Verdicts are not stored: they are computed on read from the current analyses, so
+> a scan never shows a stale result. `project_id` arrives with projects in M9.
+
 **`override`**: `org_id`, `project_id null` (null = org-wide), `package_version_id`,
 `verdict`, `reason`, `created_by`, `expires_at`.
 
