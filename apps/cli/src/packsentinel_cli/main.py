@@ -76,6 +76,39 @@ def _print_version(data: dict[str, Any]) -> None:
             typer.echo(f"  {label:<17}{value}")
 
 
+VERDICT_EXIT = {"allow": ExitCode.PASS, "warn": ExitCode.WARN, "block": ExitCode.BLOCK}
+VERDICT_COLOUR = {"allow": "green", "warn": "yellow", "block": "red"}
+
+
+def _finished(data: dict[str, Any]) -> bool:
+    analysis = data.get("analysis")
+    if analysis and analysis["status"] in {"done", "error"}:
+        return True
+    # Ingest failed before anything was stored: no analysis will follow. (A refused archive
+    # is stored, and its analysis reports it as a finding, so keep waiting for that.)
+    return data["ingest_status"] == "error" and not data.get("artifact_key")
+
+
+def _print_analysis(analysis: dict[str, Any]) -> None:
+    verdict = analysis.get("verdict") or "error"
+    typer.secho(
+        f"  {'verdict':<17}{verdict.upper()} (score {analysis.get('score')}/100)",
+        fg=VERDICT_COLOUR.get(verdict, "red"),
+        bold=True,
+    )
+    findings = analysis.get("findings") or []
+    if not findings:
+        typer.echo("  no findings")
+    for f in findings:
+        where = f["file_path"] or ""
+        if where and f.get("line"):
+            where += f":{f['line']}"
+        typer.echo(f"  [{f['severity']:<8}] {f['rule_id']:<32} {where}")
+        typer.echo(f"             {f['message']}")
+        if f.get("evidence"):
+            typer.echo(f"             > {f['evidence']}")
+
+
 @app.command()
 def analyze(
     package: Annotated[str, typer.Argument(help="Package reference, e.g. npm:left-pad@1.3.0")],
@@ -83,7 +116,7 @@ def analyze(
     wait: Annotated[bool, typer.Option(help="Wait for the result.")] = True,
     timeout: Annotated[float, typer.Option(help="Seconds to wait.")] = 120.0,
 ) -> None:
-    """Request analysis of one package version."""
+    """Analyze one package version. Exit code: 0 allow, 1 warn, 2 block, 3 error."""
     try:
         ref = PackageRef.parse(package)
     except InvalidPackageRef as exc:
@@ -97,7 +130,7 @@ def analyze(
             response.raise_for_status()
             data: dict[str, Any] = response.json()
             deadline = time.monotonic() + timeout
-            while wait and data["ingest_status"] == "pending" and time.monotonic() < deadline:
+            while wait and not _finished(data) and time.monotonic() < deadline:
                 time.sleep(POLL_INTERVAL_SECONDS)
                 response = client.get(url)
                 response.raise_for_status()
@@ -106,14 +139,20 @@ def analyze(
         typer.secho(f"API request failed: {exc}", fg="red", err=True)
         raise typer.Exit(ExitCode.ERROR) from exc
 
-    status = data["ingest_status"]
-    colour = {"fetched": "green", "error": "red"}.get(status, "yellow")
     typer.secho(str(ref), bold=True)
     _print_version(data)
-    if status == "pending" and wait:
-        typer.secho(f"Timed out after {timeout:.0f}s; still pending.", fg=colour, err=True)
-    if status in {"error", "pending"} and wait:
+    analysis = data.get("analysis")
+    if analysis:
+        _print_analysis(analysis)
+    if not wait:
+        return
+    if not _finished(data):
+        typer.secho(
+            f"Timed out after {timeout:.0f}s; analysis not finished.", fg="yellow", err=True
+        )
         raise typer.Exit(ExitCode.ERROR)
+    verdict = analysis.get("verdict") if analysis else None
+    raise typer.Exit(VERDICT_EXIT.get(verdict or "", ExitCode.ERROR))
 
 
 if __name__ == "__main__":
