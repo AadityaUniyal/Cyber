@@ -8,6 +8,8 @@ from packsentinel_core.db.models import (
     IngestStatus,
     Package,
     PackageVersion,
+    Scan,
+    ScanItem,
 )
 
 __all__ = [
@@ -18,4 +20,6 @@ __all__ = [
     "IngestStatus",
     "Package",
     "PackageVersion",
+    "Scan",
+    "ScanItem",
 ]

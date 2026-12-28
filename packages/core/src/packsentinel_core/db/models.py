@@ -170,3 +170,42 @@ class Finding(Base):
     evidence: Mapped[str | None] = mapped_column(Text)
 
     analysis: Mapped[Analysis] = relationship(back_populates="findings")
+
+
+class Scan(Base):
+    """One CI run's lockfile, checked against the policy it was sent with.
+
+    The policy is stored as sent, and gate decisions are computed when the scan is read,
+    so a scan always reflects the latest finished analyses.
+    """
+
+    __tablename__ = "scan"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    source: Mapped[str] = mapped_column(String(32))  # "cli", "github-action"
+    repository: Mapped[str | None] = mapped_column(String(200))
+    commit_sha: Mapped[str | None] = mapped_column(String(64))
+    policy: Mapped[dict[str, Any]]
+    # Lockfile entries the server cannot check (git, file, other registries).
+    unverifiable: Mapped[list[str]] = mapped_column(default=list)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now(), index=True)
+
+    items: Mapped[list["ScanItem"]] = relationship(
+        back_populates="scan", cascade="all, delete-orphan"
+    )
+
+
+class ScanItem(Base):
+    __tablename__ = "scan_item"
+    __table_args__ = (UniqueConstraint("scan_id", "package_version_id"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    scan_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("scan.id", ondelete="CASCADE"))
+    package_version_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("package_version.id", ondelete="CASCADE"), index=True
+    )
+    integrity: Mapped[str | None] = mapped_column(String(400))  # as written in the lockfile
+    dev: Mapped[bool] = mapped_column(Boolean, default=False)
+
+    scan: Mapped[Scan] = relationship(back_populates="items")
+    package_version: Mapped[PackageVersion] = relationship()
