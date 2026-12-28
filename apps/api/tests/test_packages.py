@@ -6,7 +6,14 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
 from packsentinel_api.deps import InMemoryDispatcher
-from packsentinel_core.db import IngestStatus, PackageVersion
+from packsentinel_core.db import (
+    Analysis,
+    AnalysisStatus,
+    Finding,
+    IngestStatus,
+    PackageVersion,
+)
+from packsentinel_core.domain import Severity, SignalFamily, Verdict
 
 BASE = "/api/v1/packages/npm"
 
@@ -36,17 +43,65 @@ def test_analyze_twice_reuses_the_row(client: TestClient) -> None:
     assert first["name"] == second["name"]
 
 
-def test_fetched_versions_are_not_requeued(
-    client: TestClient, dispatcher: InMemoryDispatcher, db_path: Path
-) -> None:
-    client.post(f"{BASE}/demo/1.0.0/analyze")
+def mark_fetched(db_path: Path, *, analyzed: bool) -> None:
     with Session(create_engine(f"sqlite:///{db_path.as_posix()}")) as session:
         row = session.scalars(select(PackageVersion)).one()
         row.ingest_status = IngestStatus.FETCHED
+        if analyzed:
+            session.add(
+                Analysis(
+                    package_version=row,
+                    analyzer_version="static-0.1.0",
+                    ruleset_hash="h",
+                    status=AnalysisStatus.DONE,
+                    score=25,
+                    verdict=Verdict.ALLOW,
+                    findings=[
+                        Finding(
+                            rule_id="static.env_harvest",
+                            family=SignalFamily.STATIC,
+                            severity=Severity.HIGH,
+                            weight=25,
+                            confidence=1.0,
+                            message="Serializes process.env",
+                            file_path="index.js",
+                            line=3,
+                            evidence="JSON.stringify(process.env)",
+                        )
+                    ],
+                )
+            )
         session.commit()
+
+
+def test_analyzed_versions_are_not_requeued(
+    client: TestClient, dispatcher: InMemoryDispatcher, db_path: Path
+) -> None:
+    client.post(f"{BASE}/demo/1.0.0/analyze")
+    mark_fetched(db_path, analyzed=True)
     response = client.post(f"{BASE}/demo/1.0.0/analyze")
     assert response.status_code == 200
     assert dispatcher.ingested == ["npm:demo@1.0.0"]  # only the first request queued work
+
+
+def test_fetched_but_unanalyzed_versions_are_requeued(
+    client: TestClient, dispatcher: InMemoryDispatcher, db_path: Path
+) -> None:
+    client.post(f"{BASE}/demo/1.0.0/analyze")
+    mark_fetched(db_path, analyzed=False)
+    assert client.post(f"{BASE}/demo/1.0.0/analyze").status_code == 202
+    assert dispatcher.ingested == ["npm:demo@1.0.0", "npm:demo@1.0.0"]
+
+
+def test_get_includes_latest_analysis_and_findings(client: TestClient, db_path: Path) -> None:
+    client.post(f"{BASE}/demo/1.0.0/analyze")
+    assert client.get(f"{BASE}/demo/1.0.0").json()["analysis"] is None
+    mark_fetched(db_path, analyzed=True)
+    analysis = client.get(f"{BASE}/demo/1.0.0").json()["analysis"]
+    assert (analysis["status"], analysis["score"], analysis["verdict"]) == ("done", 25, "allow")
+    [finding] = analysis["findings"]
+    assert finding["rule_id"] == "static.env_harvest"
+    assert (finding["file_path"], finding["line"]) == ("index.js", 3)
 
 
 @pytest.mark.parametrize("encoded", ["%40types%2Fnode", "@types/node"])

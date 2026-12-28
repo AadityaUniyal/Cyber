@@ -15,11 +15,64 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from packsentinel_api.deps import DispatcherDep, SessionDep
-from packsentinel_core.db import IngestStatus, Package, PackageVersion
-from packsentinel_core.domain import Ecosystem
+from packsentinel_core.db import Analysis, AnalysisStatus, IngestStatus, Package, PackageVersion
+from packsentinel_core.domain import Ecosystem, Severity, SignalFamily, Verdict
 from packsentinel_core.packages import InvalidPackageRef, PackageRef
 
 router = APIRouter(prefix="/api/v1", tags=["packages"])
+
+
+class FindingOut(BaseModel):
+    rule_id: str
+    family: SignalFamily
+    severity: Severity
+    weight: int
+    confidence: float
+    message: str
+    file_path: str | None
+    line: int | None
+    evidence: str | None
+
+
+class AnalysisOut(BaseModel):
+    status: AnalysisStatus
+    score: int | None
+    verdict: Verdict | None
+    error: str | None
+    analyzer_version: str
+    ruleset_hash: str
+    truncated: bool
+    started_at: datetime
+    finished_at: datetime | None
+    findings: list[FindingOut]
+
+    @classmethod
+    def from_row(cls, row: Analysis) -> "AnalysisOut":
+        return cls(
+            status=row.status,
+            score=row.score,
+            verdict=row.verdict,
+            error=row.error,
+            analyzer_version=row.analyzer_version,
+            ruleset_hash=row.ruleset_hash,
+            truncated=row.truncated,
+            started_at=row.started_at,
+            finished_at=row.finished_at,
+            findings=[
+                FindingOut(
+                    rule_id=f.rule_id,
+                    family=f.family,
+                    severity=f.severity,
+                    weight=f.weight,
+                    confidence=f.confidence,
+                    message=f.message,
+                    file_path=f.file_path,
+                    line=f.line,
+                    evidence=f.evidence,
+                )
+                for f in row.findings
+            ],
+        )
 
 
 class PackageVersionOut(BaseModel):
@@ -40,9 +93,10 @@ class PackageVersionOut(BaseModel):
     file_count: int | None
     unpacked_bytes: int | None
     fetched_at: datetime | None
+    analysis: AnalysisOut | None  # the most recent one; null until the analyzer has run
 
     @classmethod
-    def from_row(cls, row: PackageVersion) -> "PackageVersionOut":
+    def from_row(cls, row: PackageVersion, analysis: Analysis | None) -> "PackageVersionOut":
         return cls(
             ecosystem=row.package.ecosystem,
             name=row.package.name,
@@ -61,6 +115,7 @@ class PackageVersionOut(BaseModel):
             file_count=row.file_count,
             unpacked_bytes=row.unpacked_bytes,
             fetched_at=row.fetched_at,
+            analysis=AnalysisOut.from_row(analysis) if analysis else None,
         )
 
 
@@ -88,6 +143,17 @@ def _version_query(ref: PackageRef) -> Select[PackageVersion]:
         )
         .options(selectinload(PackageVersion.package))
     )
+
+
+async def _latest_analysis(session: AsyncSession, row: PackageVersion) -> Analysis | None:
+    query = (
+        select(Analysis)
+        .where(Analysis.package_version_id == row.id)
+        .order_by(Analysis.started_at.desc())
+        .limit(1)
+        .options(selectinload(Analysis.findings))
+    )
+    return (await session.scalars(query)).first()
 
 
 async def _get_or_create(session: AsyncSession, ref: PackageRef) -> PackageVersion:
@@ -118,14 +184,14 @@ async def get_package_version(
     row = (await session.scalars(_version_query(ref))).first()
     if row is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"{ref} has not been requested")
-    return PackageVersionOut.from_row(row)
+    return PackageVersionOut.from_row(row, await _latest_analysis(session, row))
 
 
 @router.post(
     "/packages/{ecosystem}/{name:path}/{version}/analyze",
     response_model=PackageVersionOut,
     status_code=status.HTTP_202_ACCEPTED,
-    responses={200: {"description": "Already fetched; nothing queued"}},
+    responses={200: {"description": "Already fetched and analyzed; nothing queued"}},
 )
 async def analyze_package_version(
     ecosystem: EcosystemPath,
@@ -137,8 +203,11 @@ async def analyze_package_version(
 ) -> PackageVersionOut:
     ref = _ref(ecosystem, name, version)
     row = await _get_or_create(session, ref)
-    if row.ingest_status is IngestStatus.FETCHED:
+    analysis = await _latest_analysis(session, row)
+    if row.ingest_status is IngestStatus.FETCHED and analysis is not None:
         response.status_code = status.HTTP_200_OK
     else:
-        await dispatcher.enqueue_ingest(ref)  # pending or a previous error: (re)queue it
-    return PackageVersionOut.from_row(row)
+        # Pending, a previous error, or fetched but never analyzed. Ingestion is idempotent:
+        # for a stored version it does no network work and just queues the analysis.
+        await dispatcher.enqueue_ingest(ref)
+    return PackageVersionOut.from_row(row, analysis)
