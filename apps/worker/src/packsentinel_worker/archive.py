@@ -19,7 +19,7 @@ import shutil
 import tarfile
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
-from typing import BinaryIO, cast
+from typing import IO, BinaryIO, cast
 
 _COPY_CHUNK = 64 * 1024
 
@@ -100,7 +100,7 @@ def _safe_relative_path(name: str, limits: ExtractionLimits) -> PurePosixPath:
 
 
 def safe_extract_tgz(
-    archive: BinaryIO, destination: Path, limits: ExtractionLimits | None = None
+    archive: IO[bytes], destination: Path, limits: ExtractionLimits | None = None
 ) -> ExtractionResult:
     """Extract a gzip-compressed tarball into ``destination`` (which must be empty or absent)."""
     limits = limits or ExtractionLimits()

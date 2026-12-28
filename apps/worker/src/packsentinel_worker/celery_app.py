@@ -22,6 +22,7 @@ def create_celery() -> Celery:
     app.conf.update(
         task_queues=[Queue(QUEUE_FETCH), Queue(QUEUE_ANALYZE), Queue(QUEUE_DYNAMIC)],
         task_default_queue=QUEUE_ANALYZE,
+        task_routes={"packsentinel.ingest": {"queue": QUEUE_FETCH}},
         # Re-deliver a task if a worker dies mid-job; tasks must therefore be idempotent.
         task_acks_late=True,
         task_reject_on_worker_lost=True,
