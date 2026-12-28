@@ -23,7 +23,7 @@ def test_production_accepts_real_secrets() -> None:
     settings = Settings(  # type: ignore[call-arg]
         _env_file=None,
         environment=Environment.PRODUCTION,
-        database_url=SecretStr("postgresql+asyncpg://u:strong@db/ps"),
+        database_url=SecretStr("postgresql+psycopg://u:strong@db/ps"),
         s3_secret_key=SecretStr("a-real-secret"),
     )
     settings.assert_safe_for_production()

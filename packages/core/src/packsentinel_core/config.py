@@ -17,7 +17,7 @@ class Environment(StrEnum):
     PRODUCTION = "production"
 
 
-_DEV_DB_URL = "postgresql+asyncpg://packsentinel:packsentinel@localhost:5432/packsentinel"
+_DEV_DB_URL = "postgresql+psycopg://packsentinel:packsentinel@localhost:5432/packsentinel"
 _DEV_S3_SECRET = "packsentinel-dev-secret"  # noqa: S105 - local-only default, refused in prod
 
 

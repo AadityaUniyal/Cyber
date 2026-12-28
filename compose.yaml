@@ -6,7 +6,7 @@
 
 x-python-env: &python-env
   PACKSENTINEL_ENVIRONMENT: development
-  PACKSENTINEL_DATABASE_URL: postgresql+asyncpg://packsentinel:packsentinel@postgres:5432/packsentinel
+  PACKSENTINEL_DATABASE_URL: postgresql+psycopg://packsentinel:packsentinel@postgres:5432/packsentinel
   PACKSENTINEL_REDIS_URL: redis://redis:6379/0
   PACKSENTINEL_S3_ENDPOINT_URL: http://objectstore:8333
   PACKSENTINEL_S3_ACCESS_KEY: packsentinel
