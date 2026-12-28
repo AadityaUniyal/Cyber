@@ -5,12 +5,14 @@ description = "PackSentinel monorepo workspace root (not a package)"
 requires-python = ">=3.12"
 dependencies = [
   "packsentinel-core",
+  "packsentinel-api",
 ]
 
 [dependency-groups]
 dev = [
   "mypy>=1.13",
   "pytest>=8.3",
+  "httpx>=0.28",
   "pytest-cov>=6.0",
   "ruff>=0.8",
 ]
@@ -19,10 +21,11 @@ dev = [
 package = false
 
 [tool.uv.workspace]
-members = ["packages/core"]
+members = ["packages/core", "apps/api"]
 
 [tool.uv.sources]
 packsentinel-core = { workspace = true }
+packsentinel-api = { workspace = true }
 
 # ---------------------------------------------------------------- ruff
 [tool.ruff]
