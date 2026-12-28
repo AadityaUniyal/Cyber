@@ -50,16 +50,22 @@ jobs:
     needs: [python, web]
     steps:
       - uses: actions/checkout@v7
-      - run: docker compose up -d --build --wait --wait-timeout 180 postgres redis api worker
+      - run: docker compose up -d --build api worker objectstore
       - name: API is ready
         run: |
-          for i in $(seq 1 30); do
+          for i in $(seq 1 60); do
             curl -fsS http://localhost:8000/readyz && exit 0
             sleep 2
           done
-          docker compose logs api
+          docker compose logs migrate api
           exit 1
+      - name: Migrations match the models
+        run: docker compose run --rm migrate alembic -c packages/core/alembic.ini check
       - name: Worker processes a task
         run: docker compose exec -T worker celery -A packsentinel_worker.celery_app call packsentinel.ping --queue analyze
+      - name: End-to-end ingestion of a real npm package
+        run: docker compose exec -T api packsentinel analyze npm:left-pad@1.3.0 --timeout 120
+      - if: failure()
+        run: docker compose logs worker api
       - if: always()
         run: docker compose down -v
