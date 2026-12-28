@@ -47,12 +47,20 @@ services:
       - objectstore-data:/data
       - ./infra/seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
 
+  migrate:
+    # One-shot: applies database migrations, then exits. api and worker wait for it.
+    build: { context: ., dockerfile: infra/docker/python.Dockerfile }
+    command: ["alembic", "-c", "packages/core/alembic.ini", "upgrade", "head"]
+    environment: *python-env
+    depends_on:
+      postgres: { condition: service_healthy }
+
   api:
     build: { context: ., dockerfile: infra/docker/python.Dockerfile }
     environment: *python-env
     ports: ["127.0.0.1:8000:8000"]
     depends_on:
-      postgres: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
 
   worker:
@@ -60,7 +68,9 @@ services:
     command: ["celery", "-A", "packsentinel_worker.celery_app", "worker", "-Q", "fetch,analyze", "--loglevel=INFO"]
     environment: *python-env
     depends_on:
+      migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
+      objectstore: { condition: service_started }
 
   web:
     build: { context: ., dockerfile: infra/docker/web.Dockerfile }
