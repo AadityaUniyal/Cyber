@@ -89,8 +89,9 @@ runs:
         [[ "$STRICT" == "true" ]] && args+=(--strict)
         for host in $REGISTRY_HOSTS; do args+=(--registry-host "$host"); done
 
-        packsentinel "${args[@]}" > "$RUNNER_TEMP/packsentinel-scan.json"
-        code=$?
+        # The step shell runs with -e: capture the exit code instead of stopping here.
+        code=0
+        packsentinel "${args[@]}" > "$RUNNER_TEMP/packsentinel-scan.json" || code=$?
         verdict=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["verdict"])' \
           "$RUNNER_TEMP/packsentinel-scan.json" 2>/dev/null || echo error)
         echo "exit-code=$code" >> "$GITHUB_OUTPUT"
