@@ -35,7 +35,7 @@ class Settings(BaseSettings):
     database_url: SecretStr = SecretStr(_DEV_DB_URL)
     redis_url: str = "redis://localhost:6379/0"
 
-    s3_endpoint_url: str = "http://localhost:9000"
+    s3_endpoint_url: str = "http://localhost:8333"
     s3_access_key: str = "packsentinel"
     s3_secret_key: SecretStr = SecretStr(_DEV_S3_SECRET)
     s3_bucket: str = "packsentinel-artifacts"
