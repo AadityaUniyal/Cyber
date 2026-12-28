@@ -137,3 +137,40 @@ def high_entropy_blob(rule: PythonRule, pkg: PackageContents) -> Iterator[Findin
                     evidence=evidence(match.group()[:80]),
                 )
                 break  # one finding per file is enough
+
+
+DOWNLOAD = re.compile(
+    r"\bhttps?\.get\s*\(|\bfetch\s*\(|\baxios\b|\brequire\(\s*['\"](?:request|got|node-fetch)['\"]"
+    r"|\b(?:curl|wget)\s+-|Invoke-WebRequest|\bDownloadFile\s*\("
+)
+MAKE_EXECUTABLE = re.compile(
+    r"\bchmod(?:Sync)?\s*\([^)]{0,200}?(?:0o?7[0-7]{2}|0o?5[0-7]{2}|['\"]\+x['\"]|['\"]7[0-7]{2}['\"])"
+    r"|\bchmod\s+(?:\+x|7[0-7]{2})\b"
+    r"|writeFile(?:Sync)?\s*\([^)]{0,200}?\.(?:exe|scr|dll|bin|sh|ps1)['\"`]"
+)
+EXECUTE = re.compile(r"\b(?:exec|execFile|spawn|fork)(?:Sync)?\s*\(|Start-Process")
+
+
+@python_rule(
+    "static.binary_dropper",
+    Severity.HIGH,
+    15,
+    """
+    One file downloads something, makes it executable (or writes an executable file) and
+    runs a process: the shape of a dropper that fetches a second stage. Packages that
+    ship prebuilt native binaries legitimately do the same, so confidence is reduced;
+    version-diff analysis (M4) separates a new dropper from a long-standing installer.
+    """,
+)
+def binary_dropper(rule: PythonRule, pkg: PackageContents) -> Iterator[Finding]:
+    for f in pkg.code_files():
+        download = DOWNLOAD.search(f.text)
+        make_exec = MAKE_EXECUTABLE.search(f.text)
+        if download and make_exec and EXECUTE.search(f.text):
+            yield rule.finding(
+                "Downloads a file, makes it executable and runs a process",
+                confidence=0.6,
+                file_path=f.path,
+                line=f.line_of(make_exec.start()),
+                evidence=evidence(f.line_text(make_exec.start())),
+            )
