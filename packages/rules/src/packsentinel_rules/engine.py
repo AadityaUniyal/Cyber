@@ -19,6 +19,8 @@ import yaml
 from packsentinel_core.domain import Severity, SignalFamily
 
 ENGINE_VERSION = "0.1.0"
+# Stored on every analysis; with the ruleset hash it says which code produced a result.
+ANALYZER_VERSION = f"static-{ENGINE_VERSION}"
 
 JS_SUFFIXES = frozenset({".js", ".cjs", ".mjs", ".jsx", ".ts", ".cts", ".mts"})
 SCANNED_SUFFIXES = frozenset(

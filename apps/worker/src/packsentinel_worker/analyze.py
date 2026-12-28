@@ -17,12 +17,10 @@ from sqlalchemy.orm import Session
 
 from packsentinel_core.db import Analysis, AnalysisStatus, Finding, PackageVersion
 from packsentinel_core.domain import Severity, Verdict
-from packsentinel_rules import ENGINE_VERSION, Ruleset, load_package, score_findings
+from packsentinel_rules import ANALYZER_VERSION, Ruleset, load_package, score_findings
 from packsentinel_rules import Finding as RuleFinding
 from packsentinel_worker.archive import UnsafeArchiveError, safe_extract_tgz
 from packsentinel_worker.storage import ArtifactStore
-
-ANALYZER_VERSION = f"static-{ENGINE_VERSION}"
 
 # A tarball that tries path traversal, links or a decompression bomb has no innocent use
 # on npm, where the CLI builds archives. It is enough on its own to block the version.

@@ -1,6 +1,7 @@
 """PackSentinel detection rules (docs/07-detection-engine.md, ADR 0008)."""
 
 from packsentinel_rules.engine import (
+    ANALYZER_VERSION,
     ENGINE_VERSION,
     Finding,
     PackageContents,
@@ -13,6 +14,7 @@ from packsentinel_rules.engine import (
 from packsentinel_rules.scoring import Score, score_findings
 
 __all__ = [
+    "ANALYZER_VERSION",
     "ENGINE_VERSION",
     "Finding",
     "PackageContents",

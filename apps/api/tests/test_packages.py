@@ -6,6 +6,7 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
 from packsentinel_api.deps import InMemoryDispatcher
+from packsentinel_api.packages import current_ruleset_hash
 from packsentinel_core.db import (
     Analysis,
     AnalysisStatus,
@@ -14,6 +15,7 @@ from packsentinel_core.db import (
     PackageVersion,
 )
 from packsentinel_core.domain import Severity, SignalFamily, Verdict
+from packsentinel_rules import ANALYZER_VERSION
 
 BASE = "/api/v1/packages/npm"
 
@@ -43,7 +45,7 @@ def test_analyze_twice_reuses_the_row(client: TestClient) -> None:
     assert first["name"] == second["name"]
 
 
-def mark_fetched(db_path: Path, *, analyzed: bool) -> None:
+def mark_fetched(db_path: Path, *, analyzed: bool, ruleset_hash: str | None = None) -> None:
     with Session(create_engine(f"sqlite:///{db_path.as_posix()}")) as session:
         row = session.scalars(select(PackageVersion)).one()
         row.ingest_status = IngestStatus.FETCHED
@@ -51,8 +53,8 @@ def mark_fetched(db_path: Path, *, analyzed: bool) -> None:
             session.add(
                 Analysis(
                     package_version=row,
-                    analyzer_version="static-0.1.0",
-                    ruleset_hash="h",
+                    analyzer_version=ANALYZER_VERSION,
+                    ruleset_hash=ruleset_hash or current_ruleset_hash(),
                     status=AnalysisStatus.DONE,
                     score=25,
                     verdict=Verdict.ALLOW,
@@ -93,7 +95,17 @@ def test_fetched_but_unanalyzed_versions_are_requeued(
     assert dispatcher.ingested == ["npm:demo@1.0.0", "npm:demo@1.0.0"]
 
 
-def test_get_includes_latest_analysis_and_findings(client: TestClient, db_path: Path) -> None:
+def test_analysis_from_an_older_ruleset_is_not_the_verdict(
+    client: TestClient, dispatcher: InMemoryDispatcher, db_path: Path
+) -> None:
+    client.post(f"{BASE}/demo/1.0.0/analyze")
+    mark_fetched(db_path, analyzed=True, ruleset_hash="old")
+    assert client.get(f"{BASE}/demo/1.0.0").json()["analysis"] is None
+    assert client.post(f"{BASE}/demo/1.0.0/analyze").status_code == 202  # re-analysis queued
+    assert len(dispatcher.ingested) == 2
+
+
+def test_get_includes_current_analysis_and_findings(client: TestClient, db_path: Path) -> None:
     client.post(f"{BASE}/demo/1.0.0/analyze")
     assert client.get(f"{BASE}/demo/1.0.0").json()["analysis"] is None
     mark_fetched(db_path, analyzed=True)

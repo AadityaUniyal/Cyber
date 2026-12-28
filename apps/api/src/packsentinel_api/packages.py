@@ -5,6 +5,7 @@ only bound to 127.0.0.1 in the compose stack and must not be exposed publicly.
 """
 
 from datetime import datetime
+from functools import lru_cache
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Path, Response, status
@@ -18,6 +19,7 @@ from packsentinel_api.deps import DispatcherDep, SessionDep
 from packsentinel_core.db import Analysis, AnalysisStatus, IngestStatus, Package, PackageVersion
 from packsentinel_core.domain import Ecosystem, Severity, SignalFamily, Verdict
 from packsentinel_core.packages import InvalidPackageRef, PackageRef
+from packsentinel_rules import ANALYZER_VERSION, load_ruleset
 
 router = APIRouter(prefix="/api/v1", tags=["packages"])
 
@@ -93,7 +95,9 @@ class PackageVersionOut(BaseModel):
     file_count: int | None
     unpacked_bytes: int | None
     fetched_at: datetime | None
-    analysis: AnalysisOut | None  # the most recent one; null until the analyzer has run
+    # Produced by the current analyzer and ruleset; null until they have run on this version.
+    # Results from older rulesets stay in the database but are not reported as the verdict.
+    analysis: AnalysisOut | None
 
     @classmethod
     def from_row(cls, row: PackageVersion, analysis: Analysis | None) -> "PackageVersionOut":
@@ -145,12 +149,20 @@ def _version_query(ref: PackageRef) -> Select[PackageVersion]:
     )
 
 
-async def _latest_analysis(session: AsyncSession, row: PackageVersion) -> Analysis | None:
+@lru_cache
+def current_ruleset_hash() -> str:
+    """Same ruleset files as the workers ship, so the same hash (one image for both)."""
+    return load_ruleset().hash
+
+
+async def _current_analysis(session: AsyncSession, row: PackageVersion) -> Analysis | None:
     query = (
         select(Analysis)
-        .where(Analysis.package_version_id == row.id)
-        .order_by(Analysis.started_at.desc())
-        .limit(1)
+        .where(
+            Analysis.package_version_id == row.id,
+            Analysis.analyzer_version == ANALYZER_VERSION,
+            Analysis.ruleset_hash == current_ruleset_hash(),
+        )
         .options(selectinload(Analysis.findings))
     )
     return (await session.scalars(query)).first()
@@ -184,7 +196,7 @@ async def get_package_version(
     row = (await session.scalars(_version_query(ref))).first()
     if row is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"{ref} has not been requested")
-    return PackageVersionOut.from_row(row, await _latest_analysis(session, row))
+    return PackageVersionOut.from_row(row, await _current_analysis(session, row))
 
 
 @router.post(
@@ -203,11 +215,15 @@ async def analyze_package_version(
 ) -> PackageVersionOut:
     ref = _ref(ecosystem, name, version)
     row = await _get_or_create(session, ref)
-    analysis = await _latest_analysis(session, row)
-    if row.ingest_status is IngestStatus.FETCHED and analysis is not None:
+    analysis = await _current_analysis(session, row)
+    if (
+        row.ingest_status is IngestStatus.FETCHED
+        and analysis is not None
+        and analysis.status is not AnalysisStatus.ERROR
+    ):
         response.status_code = status.HTTP_200_OK
     else:
-        # Pending, a previous error, or fetched but never analyzed. Ingestion is idempotent:
-        # for a stored version it does no network work and just queues the analysis.
+        # Pending, a previous error, or not yet analyzed by the current ruleset. Ingestion is
+        # idempotent: for a stored version it does no network work and queues the analysis.
         await dispatcher.enqueue_ingest(ref)
     return PackageVersionOut.from_row(row, analysis)
