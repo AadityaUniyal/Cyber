@@ -48,3 +48,52 @@ def install_script(rule: PythonRule, pkg: PackageContents) -> Iterator[Finding]:
             file_path="package.json",
             evidence=evidence(f"{hook}: {command}"),
         )
+
+
+# Shared indicator: the file can send data over the network.
+NETWORK_SEND = re.compile(
+    r"require\(\s*['\"`](?:node:)?(?:https?|http2|net|dgram|dns|tls)['\"`]\s*\)"
+    r"|\bfrom\s+['\"](?:node:)?(?:https?|http2|net|dgram|dns|tls)['\"]"
+    r"|\bfetch\s*\(|\baxios\b|\bXMLHttpRequest\b|\bnew\s+WebSocket\s*\("
+    r"|\brequire\(\s*['\"](?:request|got|node-fetch|undici)['\"]\s*\)"
+)
+ENV_SERIALIZED = re.compile(r"JSON\.stringify\(\s*process\.env\s*[,)]")
+ENV_ENUMERATED = re.compile(
+    r"Object\.(?:keys|entries|values)\(\s*process\.env\s*\)"
+    r"|for\s*\(\s*(?:const|let|var)\s+\w+\s+in\s+process\.env\s*\)"
+    r"|\.\.\.\s*process\.env\b"
+    r"|Object\.assign\(\s*\{\s*\}\s*,\s*process\.env\s*\)"
+)
+
+
+@python_rule(
+    "static.env_harvest",
+    Severity.HIGH,
+    25,
+    """
+    Collects all environment variables, where CI tokens and cloud keys live. Serialising
+    the whole environment (JSON.stringify(process.env)) is reported on its own. Merely
+    copying or enumerating it is normal when spawning child processes, so that is only
+    reported when the same file can also send data over the network.
+    """,
+)
+def env_harvest(rule: PythonRule, pkg: PackageContents) -> Iterator[Finding]:
+    for f in pkg.code_files():
+        serialized = ENV_SERIALIZED.search(f.text)
+        if serialized:
+            yield rule.finding(
+                "Serialises the entire environment (all secrets and tokens)",
+                file_path=f.path,
+                line=f.line_of(serialized.start()),
+                evidence=evidence(f.line_text(serialized.start())),
+            )
+            continue
+        enumerated = ENV_ENUMERATED.search(f.text)
+        if enumerated and NETWORK_SEND.search(f.text):
+            yield rule.finding(
+                "Collects all environment variables in a file that sends network requests",
+                confidence=0.8,
+                file_path=f.path,
+                line=f.line_of(enumerated.start()),
+                evidence=evidence(f.line_text(enumerated.start())),
+            )
