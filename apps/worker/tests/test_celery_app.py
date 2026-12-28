@@ -22,3 +22,9 @@ def test_refuses_pickle_serialization() -> None:
 
 def test_late_ack_for_crash_safety() -> None:
     assert celery_app.conf.task_acks_late is True
+
+
+def test_routes_pipeline_steps_to_their_queues() -> None:
+    routes = celery_app.conf.task_routes
+    assert routes["packsentinel.ingest"] == {"queue": "fetch"}
+    assert routes["packsentinel.analyze"] == {"queue": "analyze"}
