@@ -11,9 +11,10 @@ runner and returns `allow`, `warn` or `block`, with the evidence behind the verd
 [![CI](https://github.com/AadityaUniyal/Cyber/actions/workflows/ci.yml/badge.svg)](https://github.com/AadityaUniyal/Cyber/actions/workflows/ci.yml)
 [![Security](https://github.com/AadityaUniyal/Cyber/actions/workflows/security.yml/badge.svg)](https://github.com/AadityaUniyal/Cyber/actions/workflows/security.yml)
 
-> **Status:** M4 (metadata + diff) complete. PackSentinel fetches an npm package and the
-> release before it, runs 13 static rules, 6 metadata rules and 5 diff rules, and returns a
-> scored verdict with evidence. The dashboard (M5) comes next.
+> **Status:** M5 (dashboard) complete. Look up an npm package version at
+> http://localhost:3000 and get a verdict with its score breakdown, a before/after diff
+> against the previous release, and every finding with its evidence. The CI gate (M6)
+> comes next.
 
 ## How it works
 
@@ -48,9 +49,9 @@ Requirements: Docker Desktop, [uv](https://docs.astral.sh/uv/), Node.js 22+ (wit
 ```bash
 docker compose up -d --build      # postgres, redis, S3 storage, api, worker, web
 curl http://localhost:8000/readyz # {"status":"ready",...}
-open http://localhost:3000        # dashboard
+open http://localhost:3000        # dashboard: look up e.g. esbuild@0.24.0
 
-uv run packsentinel analyze npm:left-pad@1.3.0   # fetch, verify, store, unpack-check
+uv run packsentinel analyze npm:left-pad@1.3.0   # same analysis from the terminal; exit code = verdict
 ```
 
 Run the checks that CI runs:
@@ -59,16 +60,17 @@ Run the checks that CI runs:
 uv sync
 uv run ruff check . && uv run ruff format --check . && uv run mypy packages apps
 uv run pytest --cov
-cd apps/web && corepack pnpm install && corepack pnpm lint && corepack pnpm typecheck
+cd apps/web && corepack pnpm install && corepack pnpm lint && corepack pnpm typecheck && corepack pnpm test
 ```
 
 | Path | What lives there |
 |------|------------------|
 | `packages/core` | Shared settings, domain types, DB models and Alembic migrations |
-| `apps/api` | FastAPI service (health probes, package lookup and analyze endpoints) |
-| `apps/worker` | Celery workers: npm client, safe extractor, artifact store, ingestion |
+| `packages/rules` | Detection engine: static, metadata and diff rules, scoring, fixtures |
+| `apps/api` | FastAPI service (health probes, package lookup/analyze, rule catalog, recent analyses) |
+| `apps/worker` | Celery workers: npm client, safe extractor, artifact store, ingestion, analysis |
 | `apps/cli` | `packsentinel` CLI |
-| `apps/web` | Next.js dashboard |
+| `apps/web` | Next.js dashboard: package lookup, report with breakdown/diff/findings, rule catalog |
 | `infra/` | Dockerfiles and service config |
 
 ## Planned stack
@@ -91,7 +93,7 @@ plan and roadmap, plus the [architecture decision records](docs/adr/).
 | M2 | npm ingestion and safe extraction ✅ |
 | M3 | Static analysis rules ✅ |
 | M4 | Metadata and diff analysis ✅ |
-| M5 | Scoring and dashboard lookup |
+| M5 | Scoring and dashboard lookup ✅ |
 | M6 | CLI, scans API, GitHub Action |
 | M7 | Dynamic sandbox |
 | M8 | Evaluation report |

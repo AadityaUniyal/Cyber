@@ -17,10 +17,14 @@ Scopes: `package:read`, `scan:write`, `scan:read`, `policy:write`, `admin`.
 ### Packages
 | Method | Path | Scope | Description |
 |--------|------|-------|-------------|
-| GET | `/packages/{eco}/{name}/{version}` | `package:read` | Ingest status plus the analysis made by the current ruleset: score, verdict, findings (`null` until it exists) |
+| GET | `/packages/{eco}/{name}/{version}` | `package:read` | Ingest status plus the analysis made by the current ruleset: score, verdict, findings, per-rule score `breakdown` and the before/after `diff` summary (`null` until it exists) |
 | POST | `/packages/{eco}/{name}/{version}/analyze` | `package:read` | Request analysis; `202` when work was queued, `200` when a current analysis already exists |
-| GET | `/packages/{eco}/{name}/{version}/diff` | `package:read` | Capability delta vs previous version |
-| GET | `/analyses/{id}` | `package:read` | Status and result of one analysis |
+| GET | `/analyses?limit=20` | `package:read` | Most recently finished analyses made by the current ruleset (dashboard home) |
+| GET | `/rules` | `package:read` | Every reportable rule with family, severity, weight and explanation, plus the analyzer version and ruleset hash |
+
+> **Design change (M5):** the planned separate `/diff` and `/analyses/{id}` endpoints were
+> folded into the package response (`analysis.diff`, `analysis.breakdown`): the dashboard
+> always needs them together, and analyses are addressed by package version, not by ID.
 
 Scoped npm names (`@scope/name`) are URL-encoded: `/packages/npm/%40scope%2Fname/1.0.0`.
 
