@@ -1,0 +1,51 @@
+name: PackSentinel gate (demo app)
+
+# How a project would use the action: every pull request that changes the demo app's
+# lockfile is scanned, the result is posted as a comment, and a block fails the check.
+# The API here is a throwaway stack started in the job; a real project points api-url
+# at its own PackSentinel deployment instead.
+
+on:
+  pull_request:
+    paths:
+      - "examples/demo-gate/app/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write # to post the result comment
+
+concurrency:
+  group: demo-app-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: PackSentinel gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Start PackSentinel with the demo registry
+        run: docker compose -f compose.yaml -f compose.demo.yaml up -d --build api worker verdaccio
+
+      - name: Wait for the API and the registry
+        run: |
+          for _ in $(seq 1 60); do
+            if curl -fsS http://localhost:8000/healthz > /dev/null &&
+               curl -fsS http://localhost:4873/-/ping > /dev/null; then exit 0; fi
+            sleep 3
+          done
+          echo "::error::stack did not become ready"; exit 1
+
+      - name: Publish the demo fixtures
+        run: python3 examples/demo-gate/publish.py --lock-registry http://localhost:4873 > /dev/null
+
+      - name: Scan the app's lockfile
+        uses: ./action
+        with:
+          api-url: http://localhost:8000
+          lockfile: examples/demo-gate/app/package-lock.json
+          registry-hosts: localhost
+          timeout: "180"
