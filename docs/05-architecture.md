@@ -16,7 +16,7 @@ flowchart LR
     API[API service<br/>FastAPI]
     PG[(PostgreSQL)]
     REDIS[(Redis<br/>queue + cache)]
-    S3[(Object storage<br/>MinIO / S3)]
+    S3[(Object storage<br/>SeaweedFS / S3)]
   end
 
   subgraph Analysis plane
@@ -64,9 +64,9 @@ flowchart LR
 | **Diff analyzer** | Capability delta against the previous version | Celery worker |
 | **Dynamic analyzer** | Installs and imports the package in a sandbox, records behavior | Docker + gVisor, strace, DNS sinkhole |
 | **Scorer** | Combines signals into score, verdict and evidence | Pure Python module |
-| **PostgreSQL** | System of record | PostgreSQL 16 |
+| **PostgreSQL** | System of record | PostgreSQL 17 |
 | **Redis** | Job broker, short-lived verdict cache, rate limiting | Redis 7 |
-| **Object storage** | Package artifacts and sandbox traces, content-addressed | MinIO locally, S3-compatible in deployment |
+| **Object storage** | Package artifacts and sandbox traces, content-addressed | SeaweedFS locally (ADR 0007), any S3-compatible store in deployment |
 
 ## Key design decisions
 
@@ -109,7 +109,7 @@ docs/
 
 ## Deployment views
 
-**Local development:** `docker compose up` runs API, worker, web, Postgres, Redis, MinIO.
+**Local development:** `docker compose up` runs API, worker, web, Postgres, Redis and SeaweedFS (S3).
 Dynamic analysis is disabled or runs in a weak local profile that is **not safe for real
 malware**.
 

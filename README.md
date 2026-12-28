@@ -38,7 +38,7 @@ flowchart LR
 
 ## Planned stack
 
-FastAPI · Celery + Redis · PostgreSQL · MinIO · Next.js · Docker + gVisor · Typer CLI ·
+FastAPI · Celery + Redis · PostgreSQL · SeaweedFS (S3) · Next.js · Docker + gVisor · Typer CLI ·
 GitHub Actions
 
 ## Documentation

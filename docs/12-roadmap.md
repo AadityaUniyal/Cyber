@@ -6,7 +6,7 @@ runs and can be demonstrated. Dates are set when the milestone starts.
 | # | Milestone | Deliverable | Done when |
 |---|-----------|-------------|-----------|
 | M0 | **Planning** | This `docs/` folder, ADRs | Docs reviewed, scope agreed |
-| M1 | **Skeleton** | Monorepo, `docker compose` with Postgres/Redis/MinIO, FastAPI `/healthz`, Next.js shell, CI (lint, types, tests, gitleaks) | `docker compose up` works; CI green |
+| M1 | **Skeleton** | Monorepo, `docker compose` with Postgres/Redis/S3 storage, FastAPI `/healthz`, Next.js shell, CI (lint, types, tests, gitleaks) | `docker compose up` works; CI green |
 | M2 | **Ingestion** | Fetcher for npm metadata and tarballs, SHA-512 check, safe extractor, artifact storage, DB models + migrations | `analyze npm:left-pad@1.3.0` stores the artifact; zip-slip and tar-bomb tests pass |
 | M3 | **Static analysis v1** | Rule engine, first ~12 static rules with positive/negative fixtures | Findings stored and visible through the API |
 | M4 | **Metadata + diff** | Typosquat check against top-N list, maintainer/age signals, capability diff | `diff.*` findings for a synthetic hijack fixture |

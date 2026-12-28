@@ -27,3 +27,4 @@ Read in order; each builds on the previous one.
 | [0004](adr/0004-sandbox-docker-gvisor.md) | Docker + gVisor sandbox on a separate host |
 | [0005](adr/0005-monorepo-layout.md) | Single monorepo |
 | [0006](adr/0006-npm-first.md) | npm first, PyPI later |
+| [0007](adr/0007-seaweedfs-object-storage.md) | SeaweedFS instead of MinIO for object storage |
