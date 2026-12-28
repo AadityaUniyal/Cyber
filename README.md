@@ -1,5 +1,71 @@
 # PackSentinel
 
-Catch malicious open-source packages **before** they are installed.
+**Catch malicious npm packages before they are installed.**
 
-> Status: planning. See [`docs/`](docs/) for the design.
+`npm audit`, Dependabot and OSV-Scanner warn you about packages that someone has
+*already reported*. Attackers win in the hours or days before that report exists: a
+hijacked maintainer account pushes a new version, or a typosquatted package lands in a
+lockfile. PackSentinel analyzes each package version **before** it reaches a laptop or CI
+runner and returns `allow`, `warn` or `block`, with the evidence behind the verdict.
+
+> **Status:** planning (M0). Design docs are complete; implementation starts with M1.
+
+## How it works
+
+```mermaid
+flowchart LR
+  L[Lockfile in CI] --> API[PackSentinel API]
+  API -->|cached| V[Verdict + evidence]
+  API -->|new version| P[Analysis pipeline]
+  P --> S[Static rules]
+  P --> M[Registry metadata]
+  P --> D[Diff vs previous version]
+  P --> X[Sandbox install<br/>with honeytokens]
+  S & M & D & X --> SC[Explainable score]
+  SC --> V
+  V --> G{CI gate}
+```
+
+- **Static analysis:** install scripts, obfuscation, credential-file access, environment
+  harvesting, exfiltration channels.
+- **Metadata:** package age, maintainer changes, typosquatting, provenance.
+- **Version diff:** flags capabilities a version gained compared with the previous one,
+  the clearest sign of an account takeover.
+- **Sandbox:** installs the package under gVisor with fake credentials and records
+  network, file and process activity.
+- **CI gate and dashboard:** lockfile scanning, per-project policy, overrides with an
+  audit trail.
+
+## Planned stack
+
+FastAPI · Celery + Redis · PostgreSQL · MinIO · Next.js · Docker + gVisor · Typer CLI ·
+GitHub Actions
+
+## Documentation
+
+Start with [`docs/README.md`](docs/README.md): problem, related work, requirements,
+architecture, workflows, detection engine, data model, API, threat model, evaluation
+plan and roadmap, plus the [architecture decision records](docs/adr/).
+
+## Roadmap
+
+| Milestone | Focus |
+|-----------|-------|
+| M0 | Planning and design docs ✅ |
+| M1 | Monorepo skeleton, Docker Compose, CI |
+| M2 | npm ingestion and safe extraction |
+| M3 | Static analysis rules |
+| M4 | Metadata and diff analysis |
+| M5 | Scoring and dashboard lookup |
+| M6 | CLI, scans API, GitHub Action |
+| M7 | Dynamic sandbox |
+| M8 | Evaluation report |
+| M9 | Hardening and v1.0 |
+
+## Contributing and security
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
+
+## License
+
+[MIT](LICENSE)
