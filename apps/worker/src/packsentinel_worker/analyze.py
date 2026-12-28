@@ -30,6 +30,7 @@ from packsentinel_rules import (
     snapshot,
 )
 from packsentinel_rules import Finding as RuleFinding
+from packsentinel_rules.diff_rules import summarize_diff
 from packsentinel_worker.archive import UnsafeArchiveError, safe_extract_tgz
 from packsentinel_worker.storage import ArtifactStore
 
@@ -177,6 +178,7 @@ def analyze_package_version(
     analysis.verdict = score.verdict
     analysis.truncated = bool(current.contents and current.contents.skipped)
     analysis.baseline_version = previous.facts.version if previous else None
+    analysis.diff_summary = summarize_diff(current, previous)
     analysis.status = AnalysisStatus.DONE
     analysis.finished_at = datetime.now(UTC)
     session.commit()

@@ -173,6 +173,8 @@ def test_previous_release_is_the_diff_baseline(session: Session) -> None:
     result = analyze(session, store, vid)
     rules = {f.rule_id for f in result.findings}
     assert result.baseline_version == "1.0.0"
+    assert result.diff_summary is not None
+    assert result.diff_summary["maintainers"] == {"added": ["mallory"], "removed": ["alice"]}
     assert {"diff.new_capability", "diff.new_install_script", "meta.maintainer_change"} <= rules
     assert result.verdict is Verdict.BLOCK
 
@@ -185,6 +187,7 @@ def test_missing_baseline_artifact_only_disables_diff(session: Session) -> None:
     result = analyze(session, store, vid)
     assert result.status is AnalysisStatus.DONE
     assert result.baseline_version is None
+    assert result.diff_summary is None
 
 
 def test_unfetched_previous_release_means_no_baseline(session: Session) -> None:
