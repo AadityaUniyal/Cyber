@@ -6,6 +6,7 @@ requires-python = ">=3.12"
 dependencies = [
   "packsentinel-core",
   "celery[redis]>=5.4",
+  "httpx>=0.28",
 ]
 
 [tool.uv.sources]
