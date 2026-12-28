@@ -51,6 +51,17 @@ class Settings(BaseSettings):
     dev_registry_url: str | None = None
     dev_registry_scope: str = "@packsentinel-demo"
 
+    # Dynamic analysis (docs/adr/0004). Off unless a sandbox worker is deployed. Untrusted
+    # code runs only under gVisor (runsc). sandbox_allow_weak_runtime lets the local demo
+    # run its benign fixtures (dev_registry_scope only) under plain runc; refused in
+    # production.
+    sandbox_enabled: bool = False
+    sandbox_runtime: str = "runsc"
+    sandbox_allow_weak_runtime: bool = False
+    sandbox_image: str = "packsentinel-sandbox-npm"
+    sinkhole_image: str = "packsentinel-sinkhole"
+    sandbox_timeout_seconds: int = Field(default=180, ge=30, le=900)
+
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
 
     @field_validator("dev_registry_url")
@@ -83,6 +94,8 @@ class Settings(BaseSettings):
             problems.append("PACKSENTINEL_S3_SECRET_KEY uses the development default")
         if self.dev_registry_url:
             problems.append("PACKSENTINEL_DEV_REGISTRY_URL must not be set in production")
+        if self.sandbox_allow_weak_runtime:
+            problems.append("PACKSENTINEL_SANDBOX_ALLOW_WEAK_RUNTIME must not be set in production")
         if problems:
             raise RuntimeError("Unsafe production configuration: " + "; ".join(problems))
 

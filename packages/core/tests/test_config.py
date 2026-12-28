@@ -58,3 +58,21 @@ def test_production_refuses_a_dev_registry() -> None:
     )
     with pytest.raises(RuntimeError, match="DEV_REGISTRY_URL"):
         settings.assert_safe_for_production()
+
+
+def test_production_refuses_a_weak_sandbox_runtime() -> None:
+    settings = Settings(  # type: ignore[call-arg]
+        _env_file=None,
+        environment=Environment.PRODUCTION,
+        database_url=SecretStr("postgresql+psycopg://u:strong@db/ps"),
+        s3_secret_key=SecretStr("a-real-secret"),
+        sandbox_allow_weak_runtime=True,
+    )
+    with pytest.raises(RuntimeError, match="SANDBOX_ALLOW_WEAK_RUNTIME"):
+        settings.assert_safe_for_production()
+
+
+def test_sandbox_is_off_and_gvisor_by_default() -> None:
+    settings = Settings(_env_file=None)  # type: ignore[call-arg]
+    assert (settings.sandbox_enabled, settings.sandbox_runtime) == (False, "runsc")
+    assert settings.sandbox_allow_weak_runtime is False
