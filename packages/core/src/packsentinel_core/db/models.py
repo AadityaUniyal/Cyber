@@ -8,9 +8,12 @@ from typing import Any
 from sqlalchemy import (
     JSON,
     BigInteger,
+    Boolean,
     DateTime,
     Enum,
+    Float,
     ForeignKey,
+    Integer,
     MetaData,
     String,
     Text,
@@ -20,7 +23,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
-from packsentinel_core.domain import Ecosystem
+from packsentinel_core.domain import Ecosystem, Severity, SignalFamily, Verdict
 
 # Deterministic constraint names make Alembic migrations stable across databases.
 NAMING_CONVENTION = {
@@ -104,3 +107,62 @@ class PackageVersion(Base):
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
 
     package: Mapped[Package] = relationship(back_populates="versions")
+    analyses: Mapped[list["Analysis"]] = relationship(back_populates="package_version")
+
+
+class AnalysisStatus(StrEnum):
+    RUNNING = "running"
+    DONE = "done"
+    ERROR = "error"
+
+
+class Analysis(Base):
+    """One run of the analyzers over one version.
+
+    A version is analyzed again only when the analyzer or the ruleset changes, so the
+    (version, analyzer_version, ruleset_hash) triple is unique and re-running is idempotent.
+    """
+
+    __tablename__ = "analysis"
+    __table_args__ = (UniqueConstraint("package_version_id", "analyzer_version", "ruleset_hash"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    package_version_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("package_version.id", ondelete="CASCADE"), index=True
+    )
+    analyzer_version: Mapped[str] = mapped_column(String(32))
+    ruleset_hash: Mapped[str] = mapped_column(String(64))
+    status: Mapped[AnalysisStatus] = mapped_column(
+        _str_enum(AnalysisStatus), default=AnalysisStatus.RUNNING
+    )
+    score: Mapped[int | None] = mapped_column(Integer)
+    verdict: Mapped[Verdict | None] = mapped_column(_str_enum(Verdict))
+    error: Mapped[str | None] = mapped_column(String(64))
+    truncated: Mapped[bool] = mapped_column(Boolean, default=False)
+    started_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    finished_at: Mapped[datetime | None]
+
+    package_version: Mapped[PackageVersion] = relationship(back_populates="analyses")
+    findings: Mapped[list["Finding"]] = relationship(
+        back_populates="analysis", cascade="all, delete-orphan", order_by="Finding.weight.desc()"
+    )
+
+
+class Finding(Base):
+    __tablename__ = "finding"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    analysis_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("analysis.id", ondelete="CASCADE"), index=True
+    )
+    rule_id: Mapped[str] = mapped_column(String(64), index=True)
+    family: Mapped[SignalFamily] = mapped_column(_str_enum(SignalFamily))
+    severity: Mapped[Severity] = mapped_column(_str_enum(Severity))
+    weight: Mapped[int] = mapped_column(Integer)
+    confidence: Mapped[float] = mapped_column(Float)
+    message: Mapped[str] = mapped_column(Text)
+    file_path: Mapped[str | None] = mapped_column(Text)
+    line: Mapped[int | None] = mapped_column(Integer)
+    evidence: Mapped[str | None] = mapped_column(Text)
+
+    analysis: Mapped[Analysis] = relationship(back_populates="findings")
