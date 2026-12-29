@@ -26,6 +26,7 @@ def create_celery() -> Celery:
             "packsentinel.ingest": {"queue": QUEUE_FETCH},
             "packsentinel.analyze": {"queue": QUEUE_ANALYZE},
             "packsentinel.dynamic": {"queue": QUEUE_DYNAMIC},
+            "packsentinel.osv_check": {"queue": QUEUE_FETCH},
         },
         # Re-deliver a task if a worker dies mid-job; tasks must therefore be idempotent.
         task_acks_late=True,
@@ -41,6 +42,14 @@ def create_celery() -> Celery:
         result_expires=3600,
         broker_connection_retry_on_startup=True,
     )
+    if settings.osv_check_minutes:
+        app.conf.beat_schedule = {
+            "osv-check": {
+                "task": "packsentinel.osv_check",
+                "schedule": settings.osv_check_minutes * 60.0,
+                "options": {"queue": QUEUE_FETCH},
+            }
+        }
     app.autodiscover_tasks(["packsentinel_worker"])
     return app
 

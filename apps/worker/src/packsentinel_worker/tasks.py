@@ -18,6 +18,7 @@ from packsentinel_worker.celery_app import QUEUE_ANALYZE, QUEUE_DYNAMIC, celery_
 from packsentinel_worker.dynamic import QUEUED, needs_dynamic, run_dynamic
 from packsentinel_worker.ingest import RetryableIngestError, ingest_package_version
 from packsentinel_worker.npm_registry import NpmRegistry
+from packsentinel_worker.osv import check_versions
 from packsentinel_worker.sandbox.runner import SandboxRunner
 from packsentinel_worker.storage import ArtifactStore, S3ArtifactStore
 
@@ -154,3 +155,15 @@ def dynamic(analysis_id: str) -> dict[str, Any]:
             "score": analysis.score,
             "verdict": analysis.verdict.value if analysis.verdict else None,
         }
+
+
+@celery_app.task(name="packsentinel.osv_check")  # type: ignore[untyped-decorator]
+def osv_check() -> dict[str, Any]:
+    """Look up every fetched version in OSV's malicious-package data (beat schedule)."""
+    deps = get_deps()
+    timeout = httpx.Timeout(60.0, connect=10.0)
+    with (
+        httpx.Client(timeout=timeout, follow_redirects=False) as client,
+        deps.sessions() as session,
+    ):
+        return {"new_advisories": check_versions(session, client)}

@@ -67,6 +67,9 @@ class Settings(BaseSettings):
     auth_required: bool = False
     # Requests per minute per API key (per client address when anonymous). 0 disables.
     rate_limit_per_minute: int = Field(default=600, ge=0)
+    # How often the beat scheduler checks seen versions against OSV MAL- advisories.
+    # 0 disables the check.
+    osv_check_minutes: int = Field(default=60, ge=0)
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
 
     @field_validator("dev_registry_url")

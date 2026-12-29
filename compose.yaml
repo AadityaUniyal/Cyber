@@ -72,6 +72,15 @@ services:
       redis: { condition: service_healthy }
       objectstore: { condition: service_started }
 
+  beat:
+    # Schedules periodic jobs (the OSV malicious-advisory check). Run exactly one.
+    build: { context: ., dockerfile: infra/docker/python.Dockerfile }
+    command: ["celery", "-A", "packsentinel_worker.celery_app", "beat", "--loglevel=INFO",
+              "--schedule", "/tmp/celerybeat-schedule"]
+    environment: *python-env
+    depends_on:
+      redis: { condition: service_healthy }
+
   web:
     build: { context: ., dockerfile: infra/docker/web.Dockerfile }
     environment:
