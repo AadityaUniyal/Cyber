@@ -5,13 +5,17 @@ Keys are derived from the SHA-512 of the bytes we downloaded and verified, so:
 * a key can never point at different content (cache-poisoning defence, threat model T7).
 """
 
+import os
 import re
+import tempfile
+from pathlib import Path
 from typing import IO, Any, Protocol
 
 from packsentinel_core.config import Settings
 from packsentinel_core.domain import Ecosystem
 
 _SHA512_HEX = re.compile(r"^[0-9a-f]{128}$")
+_KEY = re.compile(r"^[a-z]+/sha512/[0-9a-f]{2}/[0-9a-f]{128}\.tgz$")
 
 
 def artifact_key(ecosystem: Ecosystem, sha512_hex: str) -> str:
@@ -40,6 +44,49 @@ class InMemoryArtifactStore:
 
     def get(self, key: str) -> bytes:
         return self.objects[key]
+
+
+class FilesystemArtifactStore:
+    """Tarballs in a local directory, for single-host deployments without object storage.
+
+    Only keys made by ``artifact_key`` are accepted, so a key can never name a path
+    outside the root. Writes go to a temporary file first and are renamed into place, so a
+    crash never leaves a truncated tarball under a valid key.
+    """
+
+    def __init__(self, root: str | Path) -> None:
+        self._root = Path(root)
+        self._root.mkdir(mode=0o700, parents=True, exist_ok=True)
+
+    def _path(self, key: str) -> Path:
+        if not _KEY.fullmatch(key):
+            raise ValueError(f"not an artifact key: {key!r}")
+        return self._root / key
+
+    def exists(self, key: str) -> bool:
+        return self._path(key).is_file()
+
+    def put(self, key: str, data: IO[bytes], size: int) -> None:
+        path = self._path(key)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=path.parent, suffix=".part")
+        try:
+            with os.fdopen(fd, "wb") as out:
+                while chunk := data.read(1024 * 1024):
+                    out.write(chunk)
+            os.replace(tmp, path)
+        except BaseException:
+            Path(tmp).unlink(missing_ok=True)
+            raise
+
+    def get(self, key: str) -> bytes:
+        return self._path(key).read_bytes()
+
+
+def make_store(settings: Settings) -> ArtifactStore:
+    if settings.artifact_store == "filesystem" and settings.artifact_dir:
+        return FilesystemArtifactStore(settings.artifact_dir)
+    return S3ArtifactStore.from_settings(settings)
 
 
 class S3ArtifactStore:

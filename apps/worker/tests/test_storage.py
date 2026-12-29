@@ -2,12 +2,19 @@ import hashlib
 import io
 import os
 import uuid
+from pathlib import Path
 
 import pytest
 
 from packsentinel_core.config import Settings
 from packsentinel_core.domain import Ecosystem
-from packsentinel_worker.storage import InMemoryArtifactStore, S3ArtifactStore, artifact_key
+from packsentinel_worker.storage import (
+    FilesystemArtifactStore,
+    InMemoryArtifactStore,
+    S3ArtifactStore,
+    artifact_key,
+    make_store,
+)
 
 DIGEST = hashlib.sha512(b"tarball").hexdigest()
 
@@ -73,3 +80,27 @@ def test_ensure_bucket_still_raises_other_errors() -> None:
 
     with pytest.raises(ClientError):
         S3ArtifactStore(_RacingClient("AccessDenied"), "artifacts").ensure_bucket()
+
+
+def test_filesystem_store_round_trip(tmp_path: Path) -> None:
+    store = FilesystemArtifactStore(tmp_path / "artifacts")
+    key = artifact_key(Ecosystem.NPM, hashlib.sha512(b"tarball").hexdigest())
+    assert not store.exists(key)
+    store.put(key, io.BytesIO(b"tarball"), 7)
+    assert store.exists(key)
+    assert store.get(key) == b"tarball"
+    assert list((tmp_path / "artifacts").rglob("*.part")) == []
+
+
+@pytest.mark.parametrize("key", ["../etc/passwd", "npm/sha512/aa/../../x.tgz", "/abs.tgz", "npm/x"])
+def test_filesystem_store_rejects_non_artifact_keys(tmp_path: Path, key: str) -> None:
+    store = FilesystemArtifactStore(tmp_path)
+    with pytest.raises(ValueError, match="not an artifact key"):
+        store.exists(key)
+
+
+def test_make_store_follows_settings(tmp_path: Path) -> None:
+    settings = Settings(  # type: ignore[call-arg]
+        _env_file=None, artifact_store="filesystem", artifact_dir=str(tmp_path)
+    )
+    assert isinstance(make_store(settings), FilesystemArtifactStore)

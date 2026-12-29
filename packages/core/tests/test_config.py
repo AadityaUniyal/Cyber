@@ -30,6 +30,32 @@ def test_production_accepts_real_secrets() -> None:
     settings.assert_safe_for_production()
 
 
+@pytest.mark.parametrize("scheme", ["postgres", "postgresql", "postgresql+psycopg"])
+def test_database_urls_get_the_psycopg_driver(scheme: str) -> None:
+    url = f"{scheme}://u:pw@db.internal:5432/ps"
+    settings = Settings(_env_file=None, database_url=SecretStr(url))  # type: ignore[call-arg]
+    assert (
+        settings.database_url.get_secret_value() == "postgresql+psycopg://u:pw@db.internal:5432/ps"
+    )
+
+
+def test_filesystem_store_needs_no_s3_secret_in_production() -> None:
+    settings = Settings(  # type: ignore[call-arg]
+        _env_file=None,
+        environment=Environment.PRODUCTION,
+        database_url=SecretStr("postgres://u:strong@db/ps"),
+        artifact_store="filesystem",
+        artifact_dir="/srv/artifacts",
+        auth_required=True,
+    )
+    settings.assert_safe_for_production()
+
+
+def test_filesystem_store_requires_a_directory() -> None:
+    with pytest.raises(ValueError, match="ARTIFACT_DIR"):
+        Settings(_env_file=None, artifact_store="filesystem")  # type: ignore[call-arg]
+
+
 def test_production_refuses_unauthenticated_api() -> None:
     settings = Settings(  # type: ignore[call-arg]
         _env_file=None,

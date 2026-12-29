@@ -20,7 +20,7 @@ from packsentinel_worker.ingest import RetryableIngestError, ingest_package_vers
 from packsentinel_worker.npm_registry import NpmRegistry
 from packsentinel_worker.osv import check_versions
 from packsentinel_worker.sandbox.runner import SandboxRunner
-from packsentinel_worker.storage import ArtifactStore, S3ArtifactStore
+from packsentinel_worker.storage import ArtifactStore, make_store
 
 
 @dataclass(frozen=True)
@@ -51,7 +51,7 @@ def get_deps() -> WorkerDeps:
     return WorkerDeps(
         sessions=make_session_factory(settings),
         registry=NpmRegistry(client=client, allowed_hosts=settings.allowed_registry_hosts),
-        store=S3ArtifactStore.from_settings(settings),
+        store=make_store(settings),
         ruleset=load_ruleset(),
         dev_registry=dev_registry,
         dev_scope=settings.dev_registry_scope,

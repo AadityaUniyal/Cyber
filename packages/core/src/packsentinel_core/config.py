@@ -7,9 +7,10 @@ Docker Compose stack, and ``Settings.assert_safe_for_production`` refuses them.
 import re
 from enum import StrEnum
 from functools import lru_cache
+from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -41,6 +42,11 @@ class Settings(BaseSettings):
     s3_access_key: str = "packsentinel"
     s3_secret_key: SecretStr = SecretStr(_DEV_S3_SECRET)
     s3_bucket: str = "packsentinel-artifacts"
+    # "filesystem" keeps verified tarballs in artifact_dir instead of S3. For single-host
+    # demos without object storage; the directory may be ephemeral, since tarballs can be
+    # fetched again and are verified against the registry hash each time.
+    artifact_store: Literal["s3", "filesystem"] = "s3"
+    artifact_dir: str | None = None  # required with "filesystem"; created private (0700)
 
     # Only these registry hosts may ever be fetched from (threat model T6: SSRF).
     allowed_registry_hosts: list[str] = Field(default_factory=lambda: ["registry.npmjs.org"])
@@ -72,6 +78,23 @@ class Settings(BaseSettings):
     osv_check_minutes: int = Field(default=60, ge=0)
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
 
+    @model_validator(mode="after")
+    def _filesystem_store_needs_a_dir(self) -> "Settings":
+        if self.artifact_store == "filesystem" and not self.artifact_dir:
+            raise ValueError("PACKSENTINEL_ARTIFACT_DIR is required with the filesystem store")
+        return self
+
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def _psycopg_driver(cls, value: object) -> object:
+        """Hosting platforms hand out ``postgres://`` URLs; SQLAlchemy needs the driver."""
+        raw = value.get_secret_value() if isinstance(value, SecretStr) else value
+        if isinstance(raw, str):
+            for scheme in ("postgres://", "postgresql://"):
+                if raw.startswith(scheme):
+                    return "postgresql+psycopg://" + raw[len(scheme) :]
+        return value
+
     @field_validator("dev_registry_url")
     @classmethod
     def _plain_origin(cls, value: str | None) -> str | None:
@@ -98,7 +121,7 @@ class Settings(BaseSettings):
         problems = []
         if self.database_url.get_secret_value() == _DEV_DB_URL:
             problems.append("PACKSENTINEL_DATABASE_URL uses the development default")
-        if self.s3_secret_key.get_secret_value() == _DEV_S3_SECRET:
+        if self.artifact_store == "s3" and self.s3_secret_key.get_secret_value() == _DEV_S3_SECRET:
             problems.append("PACKSENTINEL_S3_SECRET_KEY uses the development default")
         if self.dev_registry_url:
             problems.append("PACKSENTINEL_DEV_REGISTRY_URL must not be set in production")
