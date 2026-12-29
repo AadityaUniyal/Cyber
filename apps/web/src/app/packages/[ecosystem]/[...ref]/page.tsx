@@ -64,13 +64,19 @@ async function Report({
   const sandboxQueued = analysis?.status === "done" && analysis.dynamic_status === "queued";
   const inProgress = (unfinished && (requested || analysis?.status === "running")) || sandboxQueued;
   const notAnalyzed = unfinished && !inProgress;
+  // A confirmed advisory outranks the heuristic score, exactly as the gate does.
+  const knownMalicious = data.advisories.length > 0;
 
   return (
     <>
       {inProgress && <AutoRefresh />}
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="font-mono text-2xl font-semibold">{title}</h1>
-        {!notAnalyzed && <VerdictBadge verdict={inProgress ? "pending" : (analysis?.verdict ?? "error")} />}
+        {knownMalicious ? (
+          <VerdictBadge verdict="block" />
+        ) : (
+          !notAnalyzed && <VerdictBadge verdict={inProgress ? "pending" : (analysis?.verdict ?? "error")} />
+        )}
         <a
           href={`https://www.npmjs.com/package/${ref.name}/v/${ref.version}`}
           rel="noreferrer noopener"
