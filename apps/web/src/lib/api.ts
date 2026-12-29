@@ -1,13 +1,14 @@
 import "server-only";
 
 import type { PackageRef } from "@/lib/package-ref";
-import type { PackageVersion, RecentAnalysis, Ruleset } from "@/lib/types";
+import type { Alert, PackageVersion, RecentAnalysis, Ruleset, Scan, ScanSummary } from "@/lib/types";
 
 // Server-side base URL of the PackSentinel API. Never exposed to the browser: pages and
 // server actions call it on the user's behalf.
 const API_URL = process.env.PACKSENTINEL_API_URL ?? "http://localhost:8000";
 const TIMEOUT_MS = 5000;
-// Read-only key (package:read) when the API requires authentication. Server-side only.
+// Dashboard key when the API requires authentication: package:read and scan:read to view,
+// scan:write for the Analyze button. Server-side only.
 const API_KEY = process.env.PACKSENTINEL_API_KEY ?? "";
 const AUTH_HEADERS: Record<string, string> = API_KEY ? { Authorization: `Bearer ${API_KEY}` } : {};
 
@@ -77,4 +78,16 @@ export function getRuleset(): Promise<ApiResult<Ruleset>> {
 
 export function getRecentAnalyses(limit = 10): Promise<ApiResult<RecentAnalysis[]>> {
   return call<RecentAnalysis[]>(`/api/v1/analyses?limit=${limit}`);
+}
+
+export function getScans(limit = 20): Promise<ApiResult<ScanSummary[]>> {
+  return call<ScanSummary[]>(`/api/v1/scans?limit=${limit}`);
+}
+
+export function getScan(id: string): Promise<ApiResult<Scan>> {
+  return call<Scan>(`/api/v1/scans/${encodeURIComponent(id)}`);
+}
+
+export function getAlerts(limit = 50): Promise<ApiResult<Alert[]>> {
+  return call<Alert[]>(`/api/v1/alerts?limit=${limit}`);
 }

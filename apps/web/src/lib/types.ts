@@ -104,3 +104,39 @@ export interface RecentAnalysis {
   score: number | null;
   finished_at: string | null;
 }
+
+export type GateVerdict = Verdict | "pending";
+
+export interface ScanSummary {
+  id: string;
+  created_at: string;
+  source: string;
+  repository: string | null;
+  commit_sha: string | null;
+  verdict: GateVerdict;
+  counts: Record<GateVerdict, number>;
+}
+
+export interface ScanItem {
+  name: string;
+  version: string | null;
+  dev: boolean;
+  verdict: GateVerdict;
+  reason: string;
+  score: number | null;
+  findings: { rule_id: string; severity: Severity; message: string }[];
+}
+
+export interface Scan extends ScanSummary {
+  items: ScanItem[];
+}
+
+export interface Alert {
+  advisory: string;
+  summary: string | null;
+  name: string;
+  version: string;
+  first_seen_at: string;
+  repositories: string[];
+  last_scan_id: string;
+}

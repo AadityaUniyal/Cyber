@@ -22,3 +22,7 @@ export function formatDate(iso: string | null | undefined): string {
   if (!iso) return "unknown";
   return new Date(iso).toISOString().slice(0, 10);
 }
+
+export function plural(count: number, noun: string): string {
+  return `${count} ${noun}${count === 1 ? "" : "s"}`;
+}

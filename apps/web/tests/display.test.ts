@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { formatBytes, revealInvisible } from "../src/lib/display.ts";
+import { formatBytes, plural, revealInvisible } from "../src/lib/display.ts";
 
 test("bidirectional overrides and zero-width characters become visible", () => {
   // A "Trojan Source" style line: the override would visually reorder the comment.
@@ -22,4 +22,10 @@ test("byte formatting", () => {
   assert.equal(formatBytes(512), "512 B");
   assert.equal(formatBytes(3619), "3.5 kB");
   assert.equal(formatBytes(null), "unknown");
+});
+
+test("plural", () => {
+  assert.equal(plural(1, "package"), "1 package");
+  assert.equal(plural(0, "package"), "0 packages");
+  assert.equal(plural(4, "package"), "4 packages");
 });
