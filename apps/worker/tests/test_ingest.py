@@ -142,6 +142,21 @@ def test_registry_5xx_is_retryable_until_final_attempt(session: Session) -> None
     assert version.ingest_error == "http_error"
 
 
+class BrokenStore(InMemoryArtifactStore):
+    def put(self, key: str, data: Any, size: int) -> None:
+        raise ConnectionError("object store down")
+
+
+def test_unexpected_error_retries_then_ends_in_error_not_pending(session: Session) -> None:
+    with pytest.raises(RetryableIngestError):
+        run(session, FakeRegistry(GOOD), BrokenStore(), final_attempt=False)
+    version = run(session, FakeRegistry(GOOD), BrokenStore(), final_attempt=True)
+    assert version.ingest_status is IngestStatus.ERROR
+    assert version.ingest_error == "internal_error"
+    assert version.ingest_detail == "ConnectionError"
+    assert version.artifact_key is None  # the half-done write was rolled back
+
+
 def test_unknown_package_is_a_permanent_error(session: Session) -> None:
     version = run(
         session, FakeRegistry(GOOD, status=404), InMemoryArtifactStore(), final_attempt=False

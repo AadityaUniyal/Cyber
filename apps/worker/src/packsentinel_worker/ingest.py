@@ -5,6 +5,7 @@ running it twice for the same version does no extra work and creates no duplicat
 which matters because Celery may deliver a task more than once (ADR 0003).
 """
 
+import logging
 import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
@@ -19,6 +20,8 @@ from packsentinel_core.packages import PackageRef
 from packsentinel_worker.archive import UnsafeArchiveError, safe_extract_tgz
 from packsentinel_worker.npm_registry import NpmRegistry, RegistryError
 from packsentinel_worker.storage import ArtifactStore, artifact_key
+
+log = logging.getLogger(__name__)
 
 # Registry failures that may succeed on retry; everything else is permanent.
 RETRYABLE_REASONS = frozenset({"http_error"})
@@ -126,6 +129,15 @@ def ingest_package_version(
             session.rollback()
             raise RetryableIngestError(exc.__class__.__name__) from exc
         _mark_error(version, "registry_unreachable", exc.__class__.__name__)
+    except Exception as exc:
+        # Anything unexpected (storage outage, a bug) must still end in a terminal state:
+        # a version left pending makes every scan that includes it wait for its timeout.
+        session.rollback()
+        if not final_attempt:
+            raise RetryableIngestError(exc.__class__.__name__) from exc
+        log.exception("ingest of %s failed unexpectedly", ref)
+        version = get_or_create_version(session, ref)
+        _mark_error(version, "internal_error", exc.__class__.__name__)
 
     session.commit()
     return version
