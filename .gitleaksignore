@@ -1,0 +1,4 @@
+# False positives, reviewed. Each value is the SHA-256 of an API key derived from the
+# public test seed in the same file (a cross-language test vector), not a credential.
+3f889f54f48cdc59e1e57bbdbef94adc30c2ba81:packages/core/tests/test_apikeys.py:generic-api-key:41
+6a14acce836363017b623b9cee148c6d8ebb480a:apps/web/tests/api-key.test.ts:generic-api-key:9

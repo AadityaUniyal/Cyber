@@ -6,13 +6,13 @@ import { deriveKey, resolveApiKey, resolveApiUrl } from "../src/lib/api-key.ts";
 
 // Shared with packages/core/tests/test_apikeys.py: both implementations must derive this key.
 const SEED = "render-generated-seed-0123456789abcdef";
-const SEED_KEY_SHA256 = "69d46d4c23e535d47c839e02ed26580f08bd55a02c3c8454996401d7e5b5a7a6";
+const EXPECTED_DIGEST = "69d46d4c23e535d47c839e02ed26580f08bd55a02c3c8454996401d7e5b5a7a6";
 
 test("derives the same key as the Python implementation", () => {
   const key = deriveKey(SEED);
   assert.equal(key.length, 44);
   assert.ok(key.startsWith("psk_"));
-  assert.equal(createHash("sha256").update(key).digest("hex"), SEED_KEY_SHA256);
+  assert.equal(createHash("sha256").update(key).digest("hex"), EXPECTED_DIGEST);
 });
 
 test("refuses short seeds", () => {
