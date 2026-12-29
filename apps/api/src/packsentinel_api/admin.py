@@ -4,12 +4,19 @@
     packsentinel-admin create-key --org acme --name ci --scopes scan:write,scan:read
     packsentinel-admin list-keys --org acme
     packsentinel-admin revoke-key psk_AbCdEfGh
+    packsentinel-admin ensure-key --org demo --name dashboard --scopes package:read \
+        --seed-env PACKSENTINEL_DEMO_KEY_SEED
+
+ensure-key is for automated deployments: it registers the key derived from a secret seed
+in an environment variable (never a command-line argument, which other processes can
+read), creating the organization if needed, and does nothing if the key already exists.
 
 A new key is printed once and never stored; only its hash is. Every change is written to
 the audit log with the actor ``admin-cli``.
 """
 
 import argparse
+import os
 import sys
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
@@ -17,7 +24,13 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
-from packsentinel_core.apikeys import generate_key, parse_scopes
+from packsentinel_core.apikeys import (
+    DISPLAY_PREFIX_LENGTH,
+    derive_key,
+    generate_key,
+    hash_key,
+    parse_scopes,
+)
 from packsentinel_core.config import get_settings
 from packsentinel_core.db import ApiKey, AuditLog, Organization
 from packsentinel_core.db.session import make_session_factory
@@ -81,6 +94,43 @@ def create_key(
     return row, new.key
 
 
+def ensure_key(
+    session: Session, org_name: str, name: str, scopes: list[str], key: str
+) -> tuple[ApiKey, bool]:
+    """Register ``key`` if it is not registered yet. Returns the row and whether it is new."""
+    try:
+        parsed = parse_scopes(scopes)
+    except ValueError as exc:
+        raise AdminError(str(exc)) from exc
+    if not parsed:
+        raise AdminError("give at least one scope")
+    digest = hash_key(key)
+    existing = session.scalars(select(ApiKey).where(ApiKey.key_hash == digest)).first()
+    if existing is not None:
+        if existing.revoked_at is not None:
+            raise AdminError(f"key {existing.prefix} was revoked; use a new seed")
+        return existing, False
+    org = session.scalars(select(Organization).where(Organization.name == org_name)).first()
+    if org is None:
+        org = create_org(session, org_name)
+    prefix = key[:DISPLAY_PREFIX_LENGTH]
+    row = ApiKey(
+        org_id=org.id, name=name, prefix=prefix, key_hash=digest, scopes=[s.value for s in parsed]
+    )
+    session.add(row)
+    session.add(
+        AuditLog(
+            org_id=org.id,
+            actor=ACTOR,
+            action="api_key.create",
+            target=prefix,
+            details={"name": name, "scopes": row.scopes, "derived": True},
+        )
+    )
+    session.commit()
+    return row, True
+
+
 def revoke_key(session: Session, prefix: str) -> ApiKey:
     rows = session.scalars(select(ApiKey).where(ApiKey.prefix == prefix)).all()
     if len(rows) != 1:
@@ -117,6 +167,11 @@ def run(argv: Sequence[str], sessions: sessionmaker[Session]) -> int:
     k.add_argument("--expires-days", type=int)
     sub.add_parser("list-keys").add_argument("--org", required=True)
     sub.add_parser("revoke-key").add_argument("prefix")
+    e = sub.add_parser("ensure-key")
+    e.add_argument("--org", required=True)
+    e.add_argument("--name", required=True)
+    e.add_argument("--scopes", required=True)
+    e.add_argument("--seed-env", required=True, help="environment variable holding the seed")
     args = parser.parse_args(argv)
 
     with sessions() as session:
@@ -135,6 +190,15 @@ def run(argv: Sequence[str], sessions: sessionmaker[Session]) -> int:
                         f"{row.prefix}  {row.name:20}  {state:8}  {','.join(row.scopes)}  "
                         f"last used {row.last_used_at or 'never'}"
                     )
+            elif args.command == "ensure-key":
+                seed = os.environ.get(args.seed_env, "")
+                try:
+                    key = derive_key(seed)
+                except ValueError as exc:
+                    raise AdminError(f"{args.seed_env}: {exc}") from exc
+                scopes = [s.strip() for s in args.scopes.split(",") if s.strip()]
+                row, created = ensure_key(session, args.org, args.name, scopes, key)
+                print(f"{'registered' if created else 'already registered'}: {row.prefix}")
             else:
                 print(f"revoked {revoke_key(session, args.prefix).prefix}")
         except AdminError as exc:

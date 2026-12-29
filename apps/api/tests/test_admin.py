@@ -5,7 +5,7 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from packsentinel_api import admin
-from packsentinel_core.apikeys import hash_key
+from packsentinel_core.apikeys import derive_key, hash_key
 from packsentinel_core.db import ApiKey, AuditLog
 
 
@@ -62,4 +62,53 @@ def test_key_lifecycle(sessions: sessionmaker[Session], capsys: pytest.CaptureFi
 )
 def test_errors_exit_1(sessions: sessionmaker[Session], argv: list[str]) -> None:
     admin.run(["create-org", "acme"], sessions)
+    assert admin.run(argv, sessions) == 1
+
+
+def test_ensure_key_is_idempotent_and_reads_the_seed_from_the_environment(
+    sessions: sessionmaker[Session],
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seed = "s" * 40
+    monkeypatch.setenv("DEMO_SEED", seed)
+    argv = [
+        "ensure-key",
+        "--org",
+        "demo",
+        "--name",
+        "dashboard",
+        "--scopes",
+        "package:read,scan:read",
+        "--seed-env",
+        "DEMO_SEED",
+    ]
+    assert admin.run(argv, sessions) == 0
+    assert admin.run(argv, sessions) == 0
+    out = capsys.readouterr().out
+    assert "registered" in out and "already registered" in out
+    assert seed not in out and derive_key(seed) not in out  # only the display prefix
+    with sessions() as session:
+        (row,) = session.scalars(select(ApiKey)).all()
+        assert row.key_hash == hash_key(derive_key(seed))
+        assert row.scopes == ["package:read", "scan:read"]
+
+
+def test_ensure_key_refuses_a_missing_or_short_seed(
+    sessions: sessionmaker[Session], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("DEMO_SEED", "short")
+    argv = [
+        "ensure-key",
+        "--org",
+        "demo",
+        "--name",
+        "d",
+        "--scopes",
+        "package:read",
+        "--seed-env",
+        "DEMO_SEED",
+    ]
+    assert admin.run(argv, sessions) == 1
+    monkeypatch.delenv("DEMO_SEED")
     assert admin.run(argv, sessions) == 1
