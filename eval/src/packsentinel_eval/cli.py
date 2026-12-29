@@ -18,7 +18,7 @@ from typing import Any
 import httpx
 import yaml
 
-from packsentinel_eval import external, popular, synthetic
+from packsentinel_eval import external, osv_lag, popular, synthetic
 from packsentinel_eval.harness import read_results, run, write_results
 from packsentinel_eval.report import load_notes, write_report
 from packsentinel_eval.samples import Sample
@@ -87,13 +87,30 @@ def cmd_run(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_osv_sample(args: argparse.Namespace) -> int:
+    since = datetime.fromisoformat(args.since).replace(tzinfo=UTC)
+    until = datetime.fromisoformat(args.until).replace(tzinfo=UTC)
+    sampled = osv_lag.sample(args.export, since=since, until=until, size=args.size)
+    resolved = osv_lag.resolve(sampled, _registry())
+    args.out.write_text(json.dumps(resolved, indent=1) + "\n", encoding="utf-8", newline="\n")
+    summary = osv_lag.summarize(resolved)
+    print(
+        f"{summary.measured} measured of {len(resolved['samples'])} "
+        f"(population {resolved['population']}) -> {args.out}"
+    )
+    return 0
+
+
 def cmd_report(args: argparse.Namespace) -> int:
     results = read_results(args.results / "results.jsonl")
     meta: dict[str, Any] = json.loads((args.results / "run.json").read_text(encoding="utf-8"))
     context = (
         yaml.safe_load(args.context.read_text(encoding="utf-8")) if args.context.exists() else {}
     )
-    write_report(results, {**meta, **(context or {})}, load_notes(args.notes), args.out)
+    extra: dict[str, Any] = {}
+    if args.osv_lag.exists():
+        extra["osv_lag"] = json.loads(args.osv_lag.read_text(encoding="utf-8"))
+    write_report(results, {**meta, **(context or {}), **extra}, load_notes(args.notes), args.out)
     print(f"wrote {args.out}")
     return 0
 
@@ -130,10 +147,21 @@ def parser() -> argparse.ArgumentParser:
     r.add_argument("--out", type=Path, default=EVAL_DIR / "results")
     r.set_defaults(func=cmd_run)
 
+    o = sub.add_parser("osv-sample", help="sample OSV MAL- advisories and measure their lag")
+    o.add_argument(
+        "--export", type=Path, required=True, help=f"local copy of {osv_lag.OSV_EXPORT_URL}"
+    )
+    o.add_argument("--since", required=True, help="advisory window start, YYYY-MM-DD")
+    o.add_argument("--until", required=True, help="advisory window end (exclusive)")
+    o.add_argument("--size", type=int, default=1000)
+    o.add_argument("--out", type=Path, default=EVAL_DIR / "datasets" / "osv-mal-lag.json")
+    o.set_defaults(func=cmd_osv_sample)
+
     w = sub.add_parser("report", help="write the Markdown report")
     w.add_argument("--results", type=Path, default=EVAL_DIR / "results")
     w.add_argument("--notes", type=Path, default=EVAL_DIR / "failure-notes.yaml")
     w.add_argument("--context", type=Path, default=EVAL_DIR / "report-context.yaml")
+    w.add_argument("--osv-lag", type=Path, default=EVAL_DIR / "datasets" / "osv-mal-lag.json")
     w.add_argument("--out", type=Path, default=EVAL_DIR / "REPORT.md")
     w.set_defaults(func=cmd_report)
     return p

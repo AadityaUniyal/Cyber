@@ -20,6 +20,7 @@ from packsentinel_eval.metrics import (
     pr_curve,
     systems,
 )
+from packsentinel_eval.osv_lag import summarize
 from packsentinel_eval.samples import Label
 
 
@@ -90,6 +91,56 @@ def _counter_rows(counter: Counter[str], header: str) -> list[str]:
     rows = [f"| {header} | Count |", "|---|---|"]
     rows += [f"| {key} | {count} |" for key, count in counter.most_common()]
     return rows
+
+
+def _hours(value: float | None) -> str:
+    if value is None:
+        return "n/a"
+    return f"{value:.1f} h" if value < 48 else f"{value / 24:.1f} days"
+
+
+def _osv_lag_section(data: dict[str, Any] | None) -> list[str]:
+    if not data:
+        return []
+    listed = summarize({**data, "samples": [r for r in data["samples"] if r["versions"]]})
+    every = summarize(data)
+    window = " to ".join(d[:10] for d in data["window"])
+    out = [
+        "## Advisory lag: what an advisory-based scanner misses (baseline)",
+        "",
+        f"A random sample of {len(data['samples'])} of the {data['population']} OSV `MAL-` "
+        f"advisories for npm first reported between {window} (seed {data['seed']}). Lag is "
+        "the time from the first affected version on npm (registry `time` field) to the "
+        "earliest report in the advisory. Until then, `npm audit` and OSV-Scanner pass the "
+        "package. Metadata only; no malicious code was downloaded.",
+        "",
+        "When an advisory lists no versions, the clock starts at the package's first "
+        "release, which overstates the lag for a long-lived package that turned malicious "
+        "later. The first column, advisories that list their versions, is the better "
+        "estimate; the second includes everything and is an upper bound.",
+        "",
+        f"Excluded: {every.unresolved} with no publish time on the registry (package gone or "
+        f"without version times), {every.negative} reported before the first affected version.",
+        "",
+        "| Statistic | Versions listed | All advisories |",
+        "|---|---|---|",
+        f"| measured | {listed.measured} | {every.measured} |",
+    ]
+    for label, q in (("median", 50), ("75th percentile", 75), ("90th percentile", 90)):
+        out.append(
+            f"| {label} | {_hours(percentile(listed.hours, q))} "
+            f"| {_hours(percentile(every.hours, q))} |"
+        )
+    for label, hours in (
+        ("reported within 1 hour", 1),
+        ("within 1 day", 24),
+        ("within 7 days", 168),
+        ("within 30 days", 720),
+    ):
+        out.append(
+            f"| {label} | {pct(listed.share_within(hours))} | {pct(every.share_within(hours))} |"
+        )
+    return [*out, ""]
 
 
 def render(results: Sequence[Result], run: dict[str, Any], notes: dict[str, dict[str, str]]) -> str:
@@ -216,6 +267,7 @@ def render(results: Sequence[Result], run: dict[str, Any], notes: dict[str, dict
             if malicious
             else []
         ),
+        *_osv_lag_section(run.get("osv_lag")),
         "## Not measured in this run",
         "",
         *[f"- {line}" for line in run.get("not_measured", [])],
