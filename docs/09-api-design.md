@@ -12,6 +12,30 @@ by FastAPI and is the source of truth once code exists; this page is the design 
 
 Scopes: `package:read`, `scan:write`, `scan:read`, `policy:write`, `admin`.
 
+> **As built (M9):** API keys only; there is no dashboard login yet, so there are no
+> passwords to brute-force. The dashboard is a server-side client that sends its own key
+> (`PACKSENTINEL_API_KEY`); the browser never calls the API.
+>
+> - Keys are `psk_` + 40 base64url characters (240 bits). Only the SHA-256 hash and a
+>   12-character display prefix are stored. Keys can expire and be revoked.
+> - Implemented scopes: `package:read`, `scan:write`, `scan:read`, `admin`. Policy lives
+>   in the repository and is sent with each scan, so `policy:write` is not needed yet.
+> - Keys are managed with the `packsentinel-admin` console (`create-org`, `create-key`,
+>   `list-keys`, `revoke-key`), which writes to the audit log. There is no key endpoint.
+> - `PACKSENTINEL_AUTH_REQUIRED=false` (the local default) lets requests without a key in
+>   as an anonymous principal. A key that is sent is still checked. Production refuses to
+>   start with auth off.
+> - Missing or bad key → `401` with `WWW-Authenticate: Bearer`; missing scope → `403`;
+>   another organization's scan → `404`.
+> - Writes (`package.analyze`, `scan.create`) and new advisories are recorded in an
+>   append-only `audit_log`.
+>
+> **Rate limits.** A fixed one-minute window per key (per client IP for anonymous
+> requests), default 600 (`PACKSENTINEL_RATE_LIMIT_PER_MINUTE`, `0` disables). Every
+> response from a scoped endpoint carries `RateLimit-Limit`, `RateLimit-Remaining` and
+> `RateLimit-Reset`; over the limit is `429` with `Retry-After`. The counter lives in
+> Redis and fails open if Redis is down, so an outage cannot block CI.
+
 ## Endpoints
 
 ### Packages
@@ -46,15 +70,26 @@ Scoped npm names (`@scope/name`) are URL-encoded: `/packages/npm/%40scope%2Fname
 > package that could not be checked is never let through quietly. In order:
 > 1. A deny-list entry blocks.
 > 2. A lockfile integrity hash that differs from the registry's blocks.
-> 3. An allow-list entry allows.
-> 4. A failed fetch or analysis is an error.
-> 5. Otherwise the score is compared with the thresholds.
-> 6. A release younger than `min_release_age_hours` is held at warn at least.
+> 3. A known-malicious advisory (OSV `MAL-`) for the exact version blocks (M9).
+> 4. An allow-list entry allows, unless its `expires` date (last valid day, UTC) has
+>    passed (M9). Deny entries never lapse.
+> 5. A failed fetch or analysis is an error.
+> 6. Otherwise the score is compared with the thresholds.
+> 7. A release younger than `min_release_age_hours` is held at warn at least.
 >
 > Git, file and foreign-registry entries are reported with the `on_unverifiable` verdict
 > (default `warn`).
 
-### Policy, overrides, keys
+### Alerts (M9)
+| Method | Path | Scope | Description |
+|--------|------|-------|-------------|
+| GET | `/alerts?limit=50` | `scan:read` | Versions in this organization's scans that gained a known-malicious advisory after they were scanned, newest first (`limit` ≤ 200) |
+
+A Celery beat task (`osv_check`, hourly by default, `PACKSENTINEL_OSV_CHECK_MINUTES`) sends
+every seen version to the OSV batch API and stores `MAL-` advisories. Package responses
+and scan items carry an `advisories` list, and the dashboard shows a banner.
+
+### Policy, overrides, keys (planned)
 | Method | Path | Scope |
 |--------|------|-------|
 | GET / PUT | `/projects/{id}/policy` | `scan:read` / `policy:write` |
