@@ -25,8 +25,20 @@ def test_production_accepts_real_secrets() -> None:
         environment=Environment.PRODUCTION,
         database_url=SecretStr("postgresql+psycopg://u:strong@db/ps"),
         s3_secret_key=SecretStr("a-real-secret"),
+        auth_required=True,
     )
     settings.assert_safe_for_production()
+
+
+def test_production_refuses_unauthenticated_api() -> None:
+    settings = Settings(  # type: ignore[call-arg]
+        _env_file=None,
+        environment=Environment.PRODUCTION,
+        database_url=SecretStr("postgresql+psycopg://u:strong@db/ps"),
+        s3_secret_key=SecretStr("a-real-secret"),
+    )
+    with pytest.raises(RuntimeError, match="AUTH_REQUIRED"):
+        settings.assert_safe_for_production()
 
 
 def test_dev_registry_is_off_by_default_and_normalized() -> None:

@@ -15,6 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from packsentinel_api.auth import PackageReader, ScanWriter, audit
 from packsentinel_api.deps import DispatcherDep, SessionDep
 from packsentinel_core.db import Analysis, AnalysisStatus, IngestStatus, Package, PackageVersion
 from packsentinel_core.domain import Ecosystem, Severity, SignalFamily, Verdict, family_of
@@ -224,7 +225,11 @@ async def _get_or_create(session: AsyncSession, ref: PackageRef) -> PackageVersi
 
 @router.get("/packages/{ecosystem}/{name:path}/{version}", response_model=PackageVersionOut)
 async def get_package_version(
-    ecosystem: EcosystemPath, name: NamePath, version: VersionPath, session: SessionDep
+    ecosystem: EcosystemPath,
+    name: NamePath,
+    version: VersionPath,
+    session: SessionDep,
+    _: PackageReader,
 ) -> PackageVersionOut:
     ref = _ref(ecosystem, name, version)
     row = (await session.scalars(_version_query(ref))).first()
@@ -246,6 +251,7 @@ async def analyze_package_version(
     response: Response,
     session: SessionDep,
     dispatcher: DispatcherDep,
+    principal: ScanWriter,
 ) -> PackageVersionOut:
     ref = _ref(ecosystem, name, version)
     row = await _get_or_create(session, ref)
@@ -260,4 +266,6 @@ async def analyze_package_version(
         # Pending, a previous error, or not yet analyzed by the current ruleset. Ingestion is
         # idempotent: for a stored version it does no network work and queues the analysis.
         await dispatcher.enqueue_ingest(ref)
+        audit(session, principal, "package.analyze", str(ref))
+        await session.commit()
     return PackageVersionOut.from_row(row, analysis)

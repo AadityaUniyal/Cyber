@@ -18,6 +18,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from packsentinel_api.auth import Principal, ScanReader, ScanWriter, audit
 from packsentinel_api.deps import DispatcherDep, SessionDep
 from packsentinel_api.packages import current_ruleset_hash
 from packsentinel_core.db import (
@@ -192,7 +193,9 @@ def _needs_ingest(row: PackageVersion, analysis: Analysis | None) -> bool:
 
 
 @router.post("/scans", response_model=ScanOut, status_code=status.HTTP_201_CREATED)
-async def create_scan(body: ScanIn, session: SessionDep, dispatcher: DispatcherDep) -> ScanOut:
+async def create_scan(
+    body: ScanIn, session: SessionDep, dispatcher: DispatcherDep, principal: ScanWriter
+) -> ScanOut:
     wanted: dict[tuple[str, str], LockedPackageIn] = {}
     for p in body.packages:
         key = (p.name, p.version)
@@ -204,6 +207,7 @@ async def create_scan(body: ScanIn, session: SessionDep, dispatcher: DispatcherD
     analyses = await _current_analyses(session, [r.id for r in rows.values()])
 
     scan = Scan(
+        org_id=principal.org_id,
         source=body.source,
         repository=body.repository,
         commit_sha=body.commit_sha,
@@ -215,12 +219,21 @@ async def create_scan(body: ScanIn, session: SessionDep, dispatcher: DispatcherD
         for key, p in wanted.items()
     ]
     session.add(scan)
+    await session.flush()
+    audit(
+        session,
+        principal,
+        "scan.create",
+        str(scan.id),
+        packages=len(scan.items),
+        repository=body.repository,
+    )
     await session.commit()
 
     for (name, version), row in rows.items():
         if _needs_ingest(row, analyses.get(row.id)):
             await dispatcher.enqueue_ingest(PackageRef(Ecosystem.NPM, name, version))
-    return await _scan_out(session, scan.id, final=False)
+    return await _scan_out(session, scan.id, principal, final=False)
 
 
 def _item_out(
@@ -267,7 +280,9 @@ def _item_out(
 _ORDER = [GateVerdict.BLOCK, GateVerdict.ERROR, GateVerdict.WARN, GateVerdict.PENDING]
 
 
-async def _scan_out(session: AsyncSession, scan_id: uuid.UUID, *, final: bool) -> ScanOut:
+async def _scan_out(
+    session: AsyncSession, scan_id: uuid.UUID, principal: Principal, *, final: bool
+) -> ScanOut:
     query = (
         select(Scan)
         .where(Scan.id == scan_id)
@@ -279,7 +294,8 @@ async def _scan_out(session: AsyncSession, scan_id: uuid.UUID, *, final: bool) -
         .execution_options(populate_existing=True)
     )
     scan = (await session.scalars(query)).first()
-    if scan is None:
+    # Another organization's scan is reported as missing, not forbidden: no existence leak.
+    if scan is None or scan.org_id != principal.org_id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="scan not found")
     policy = Policy.model_validate(scan.policy)
     analyses = await _current_analyses(
@@ -325,9 +341,10 @@ async def _scan_out(session: AsyncSession, scan_id: uuid.UUID, *, final: bool) -
 async def get_scan(
     scan_id: uuid.UUID,
     session: SessionDep,
+    principal: ScanReader,
     final: Annotated[
         bool,
         Query(description="Apply the policy's on_timeout to analyses that have not finished"),
     ] = False,
 ) -> ScanOut:
-    return await _scan_out(session, scan_id, final=final)
+    return await _scan_out(session, scan_id, principal, final=final)

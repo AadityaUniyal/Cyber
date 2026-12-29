@@ -9,6 +9,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
+from packsentinel_api.auth import PackageReader
 from packsentinel_api.deps import SessionDep
 from packsentinel_api.packages import current_ruleset_hash
 from packsentinel_core.db import Analysis, AnalysisStatus, PackageVersion
@@ -53,7 +54,7 @@ def _ruleset_out() -> RulesetOut:
 
 
 @router.get("/rules", response_model=RulesetOut)
-async def list_rules() -> RulesetOut:
+async def list_rules(_: PackageReader) -> RulesetOut:
     """Every rule the current analyzer can report, with weights and explanations."""
     return _ruleset_out()
 
@@ -69,7 +70,7 @@ class RecentAnalysisOut(BaseModel):
 
 @router.get("/analyses", response_model=list[RecentAnalysisOut])
 async def recent_analyses(
-    session: SessionDep, limit: Annotated[int, Query(ge=1, le=100)] = 20
+    session: SessionDep, _: PackageReader, limit: Annotated[int, Query(ge=1, le=100)] = 20
 ) -> list[RecentAnalysisOut]:
     """Most recently finished analyses made by the current analyzer and ruleset."""
     query = (

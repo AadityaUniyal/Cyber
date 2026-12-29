@@ -62,6 +62,9 @@ class Settings(BaseSettings):
     sinkhole_image: str = "packsentinel-sinkhole"
     sandbox_timeout_seconds: int = Field(default=180, ge=30, le=900)
 
+    # Require an API key on every endpoint but the health checks. Off for local
+    # development and the demo; production refuses to start with it off.
+    auth_required: bool = False
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
 
     @field_validator("dev_registry_url")
@@ -94,6 +97,8 @@ class Settings(BaseSettings):
             problems.append("PACKSENTINEL_S3_SECRET_KEY uses the development default")
         if self.dev_registry_url:
             problems.append("PACKSENTINEL_DEV_REGISTRY_URL must not be set in production")
+        if not self.auth_required:
+            problems.append("PACKSENTINEL_AUTH_REQUIRED must be true in production")
         if self.sandbox_allow_weak_runtime:
             problems.append("PACKSENTINEL_SANDBOX_ALLOW_WEAK_RUNTIME must not be set in production")
         if problems:
