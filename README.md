@@ -16,6 +16,10 @@ runner and returns `allow`, `warn` or `block`, with the evidence behind the verd
 > block. The dashboard explains each verdict, tracks scans and alerts, and installs as an
 > app. Measured on 500 popular releases: 0.4% flagged at warn, none blocked
 > ([evaluation](eval/REPORT.md)). Recall on real malware is not measured yet.
+>
+> **Live demo:** [packsentinel-web-60vm.onrender.com](https://packsentinel-web-60vm.onrender.com)
+> (free plan: the first request after a quiet spell takes about a minute; no sandbox;
+> see [demo deployment](docs/14-demo-deployment.md)).
 
 <p align="center">
   <img src="docs/images/package-report.jpg" alt="PackSentinel report for esbuild 0.24.0: risk score 33 of 100, verdict allow, with a per-rule score breakdown and the changes since 0.23.1" width="820">
