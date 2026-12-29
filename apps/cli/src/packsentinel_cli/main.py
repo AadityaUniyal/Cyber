@@ -20,6 +20,14 @@ from packsentinel_core.packages import InvalidPackageRef, PackageRef
 from packsentinel_core.policy import Policy
 
 POLL_INTERVAL_SECONDS = 2.0
+# Read from the environment only, never a flag: flags end up in shell history and CI logs.
+API_KEY_ENV = "PACKSENTINEL_API_KEY"
+
+
+def _client(timeout: float) -> httpx.Client:
+    key = os.environ.get(API_KEY_ENV, "").strip()
+    headers = {"Authorization": f"Bearer {key}"} if key else {}
+    return httpx.Client(timeout=timeout, headers=headers)
 
 
 class ExitCode(IntEnum):
@@ -135,7 +143,7 @@ def analyze(
 
     url = _package_url(api_url, ref)
     try:
-        with httpx.Client(timeout=10.0) as client:
+        with _client(10.0) as client:
             response = client.post(f"{url}/analyze")
             response.raise_for_status()
             data: dict[str, Any] = response.json()
@@ -248,7 +256,7 @@ def scan(
     base = api_url.rstrip("/") + "/api/v1/scans"
     typer.echo(f"Checking {len(lock.packages)} packages from {lockfile}...", err=True)
     try:
-        with httpx.Client(timeout=30.0) as client:
+        with _client(30.0) as client:
             response = client.post(base, json=body)
             response.raise_for_status()
             result: dict[str, Any] = response.json()

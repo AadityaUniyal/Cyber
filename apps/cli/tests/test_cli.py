@@ -155,3 +155,22 @@ def test_analyze_shows_baseline_and_dampeners(monkeypatch: pytest.MonkeyPatch) -
     assert result.exit_code == ExitCode.PASS
     assert "compared with    0.9.0" in result.stdout
     assert "[trust   ] meta.established_package" in result.stdout
+
+
+def test_api_key_comes_from_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[str | None] = []
+    real_client = httpx.Client
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request.headers.get("authorization"))
+        return httpx.Response(202, json=done("allow", 0, []))
+
+    monkeypatch.setattr(
+        httpx, "Client", lambda **kw: real_client(transport=httpx.MockTransport(handler), **kw)
+    )
+    key = "psk_" + "k" * 40
+    monkeypatch.setenv("PACKSENTINEL_API_KEY", key)
+    runner.invoke(app, ["analyze", "npm:left-pad@1.3.0", "--no-wait"])
+    monkeypatch.delenv("PACKSENTINEL_API_KEY")
+    runner.invoke(app, ["analyze", "npm:left-pad@1.3.0", "--no-wait"])
+    assert seen == [f"Bearer {key}", None]

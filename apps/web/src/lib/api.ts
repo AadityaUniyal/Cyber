@@ -7,6 +7,9 @@ import type { PackageVersion, RecentAnalysis, Ruleset } from "@/lib/types";
 // server actions call it on the user's behalf.
 const API_URL = process.env.PACKSENTINEL_API_URL ?? "http://localhost:8000";
 const TIMEOUT_MS = 5000;
+// Read-only key (package:read) when the API requires authentication. Server-side only.
+const API_KEY = process.env.PACKSENTINEL_API_KEY ?? "";
+const AUTH_HEADERS: Record<string, string> = API_KEY ? { Authorization: `Bearer ${API_KEY}` } : {};
 
 export type ApiHealth = { reachable: true; version: string } | { reachable: false };
 
@@ -36,7 +39,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<ApiResult<T>> 
     const response = await fetch(`${API_URL}${path}`, {
       ...init,
       signal: AbortSignal.timeout(TIMEOUT_MS),
-      headers: { Accept: "application/json", ...init?.headers },
+      headers: { Accept: "application/json", ...AUTH_HEADERS, ...init?.headers },
     });
     if (!response.ok) {
       let message = `API returned ${response.status}`;

@@ -9,6 +9,9 @@ inputs:
   api-url:
     description: PackSentinel API base URL.
     required: true
+  api-key:
+    description: PackSentinel API key with scan:write and scan:read. Pass it from a secret.
+    default: ""
   lockfile:
     description: Path to package-lock.json.
     default: package-lock.json
@@ -74,6 +77,7 @@ runs:
       # interpolation, so a crafted value cannot inject shell commands.
       env:
         PACKSENTINEL_API_URL: ${{ inputs.api-url }}
+        PACKSENTINEL_API_KEY: ${{ inputs.api-key }}
         PACKSENTINEL_WEB_URL: ${{ inputs.web-url }}
         LOCKFILE: ${{ inputs.lockfile }}
         POLICY: ${{ inputs.policy }}
