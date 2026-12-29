@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { ApiStatus, ApiStatusFallback } from "@/components/api-status";
+import { NavLinks, NavLinksFallback } from "@/components/nav-links";
 import { ServiceWorker } from "@/components/service-worker";
 
 import "./globals.css";
@@ -24,13 +25,6 @@ export const metadata: Metadata = {
   applicationName: "PackSentinel",
   appleWebApp: { capable: true, title: "PackSentinel", statusBarStyle: "black-translucent" },
 };
-
-const NAV = [
-  { href: "/", label: "Lookup" },
-  { href: "/scans", label: "Scans" },
-  { href: "/alerts", label: "Alerts" },
-  { href: "/rules", label: "Rules" },
-];
 
 export const viewport: Viewport = {
   themeColor: [
@@ -60,11 +54,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               </Suspense>
             </div>
             <nav aria-label="Main" className="order-last flex w-full gap-5 overflow-x-auto text-sm text-zinc-600 sm:order-none sm:w-auto dark:text-zinc-400">
-              {NAV.map((item) => (
-                <Link key={item.href} href={item.href} className="py-1 hover:text-zinc-900 dark:hover:text-zinc-100">
-                  {item.label}
-                </Link>
-              ))}
+              <Suspense fallback={<NavLinksFallback />}>
+                <NavLinks />
+              </Suspense>
             </nav>
           </div>
         </header>
