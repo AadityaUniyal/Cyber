@@ -27,6 +27,6 @@ caveats:
 not_measured:
   - Recall on real malware (RQ1) and real hijack pairs (RQ3 on malicious updates).
   - Dynamic analysis (the sandbox); the CI demo gate covers one fixture end to end.
-  - npm audit / OSV-Scanner at publish time and GuardDog baselines.
+  - The GuardDog baseline. (The advisory-scanner baseline is measured as advisory lag.)
   - A random sample of recently published packages.
   - Cached API lookup latency and CPU cost per package.

@@ -99,10 +99,29 @@ Wall time of the rule run for one release plus its baseline, on the machine that
 | bundled toolchain | 1 |
 | legitimate installer | 1 |
 
+## Advisory lag: what an advisory-based scanner misses (baseline)
+
+A random sample of 1000 of the 16742 OSV `MAL-` advisories for npm first reported between 2026-01-01 to 2026-12-28 (seed 0). Lag is the time from the first affected version on npm (registry `time` field) to the earliest report in the advisory. Until then, `npm audit` and OSV-Scanner pass the package. Metadata only; no malicious code was downloaded.
+
+When an advisory lists no versions, the clock starts at the package's first release, which overstates the lag for a long-lived package that turned malicious later. The first column, advisories that list their versions, is the better estimate; the second includes everything and is an upper bound.
+
+Excluded: 76 with no publish time on the registry (package gone or without version times), 30 reported before the first affected version.
+
+| Statistic | Versions listed | All advisories |
+|---|---|---|
+| measured | 619 | 894 |
+| median | 2.2 days | 7.6 days |
+| 75th percentile | 21.0 days | 103.0 days |
+| 90th percentile | 138.5 days | 1032.7 days |
+| reported within 1 hour | 15.0% | 10.7% |
+| within 1 day | 43.6% | 32.0% |
+| within 7 days | 64.8% | 49.4% |
+| within 30 days | 78.4% | 63.2% |
+
 ## Not measured in this run
 
 - Recall on real malware (RQ1) and real hijack pairs (RQ3 on malicious updates).
 - Dynamic analysis (the sandbox); the CI demo gate covers one fixture end to end.
-- npm audit / OSV-Scanner at publish time and GuardDog baselines.
+- The GuardDog baseline. (The advisory-scanner baseline is measured as advisory lag.)
 - A random sample of recently published packages.
 - Cached API lookup latency and CPU cost per package.
