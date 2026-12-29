@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 
-from fastapi import Depends, HTTPException, Request, status
+from fastapi import Depends, HTTPException, Request, Response, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -69,11 +69,33 @@ async def authenticate(request: Request, session: AsyncSession) -> Principal:
     return Principal(row.org_id, f"key:{row.prefix}", frozenset(row.scopes), row.id)
 
 
-def require(scope: Scope) -> Callable[[Request, AsyncSession], Awaitable[Principal]]:
-    async def dependency(request: Request, session: SessionDep) -> Principal:
+async def enforce_rate_limit(request: Request, response: Response, principal: Principal) -> None:
+    limit: int = request.app.state.settings.rate_limit_per_minute
+    if not limit:
+        return
+    client = request.client.host if request.client else "unknown"
+    bucket = f"key:{principal.key_id}" if principal.key_id else f"ip:{client}"
+    decision = await request.app.state.limiter.hit(bucket, limit)
+    headers = {
+        "RateLimit-Limit": str(decision.limit),
+        "RateLimit-Remaining": str(decision.remaining),
+        "RateLimit-Reset": str(decision.reset_seconds),
+    }
+    if not decision.allowed:
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"rate limit of {limit} requests per minute exceeded",
+            headers={**headers, "Retry-After": str(decision.reset_seconds)},
+        )
+    response.headers.update(headers)
+
+
+def require(scope: Scope) -> Callable[..., Awaitable[Principal]]:
+    async def dependency(request: Request, response: Response, session: SessionDep) -> Principal:
         principal = await authenticate(request, session)
         if not principal.can(scope):
             raise HTTPException(status.HTTP_403_FORBIDDEN, detail=f"missing scope {scope}")
+        await enforce_rate_limit(request, response, principal)
         request.state.principal = principal
         return principal
 

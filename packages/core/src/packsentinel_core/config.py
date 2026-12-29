@@ -65,6 +65,8 @@ class Settings(BaseSettings):
     # Require an API key on every endpoint but the health checks. Off for local
     # development and the demo; production refuses to start with it off.
     auth_required: bool = False
+    # Requests per minute per API key (per client address when anonymous). 0 disables.
+    rate_limit_per_minute: int = Field(default=600, ge=0)
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
 
     @field_validator("dev_registry_url")

@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from packsentinel_api.deps import InMemoryDispatcher
 from packsentinel_api.main import create_app
+from packsentinel_api.ratelimit import InMemoryLimiter
 from packsentinel_core.apikeys import generate_key
 from packsentinel_core.config import Settings
 from packsentinel_core.db import ApiKey, AuditLog, Organization
@@ -56,7 +57,8 @@ def auth_client(db_path: Path) -> Iterator[TestClient]:
         database_url=SecretStr(f"sqlite+aiosqlite:///{db_path.as_posix()}"),
         auth_required=True,
     )
-    with TestClient(create_app(settings, dispatcher=InMemoryDispatcher())) as client:
+    app = create_app(settings, dispatcher=InMemoryDispatcher(), limiter=InMemoryLimiter())
+    with TestClient(app) as client:
         yield client
 
 
@@ -115,3 +117,36 @@ def test_without_auth_required_anonymous_works_but_bad_keys_do_not(client: TestC
     assert client.get("/api/v1/rules").status_code == 200
     bad = client.get("/api/v1/rules", headers=bearer(generate_key().key))
     assert bad.status_code == 401
+
+
+def limited_client(db_path: Path, limit: int) -> TestClient:
+    settings = Settings(  # type: ignore[call-arg]
+        _env_file=None,
+        database_url=SecretStr(f"sqlite+aiosqlite:///{db_path.as_posix()}"),
+        rate_limit_per_minute=limit,
+    )
+    return TestClient(
+        create_app(settings, dispatcher=InMemoryDispatcher(), limiter=InMemoryLimiter())
+    )
+
+
+def test_rate_limit_per_key_with_headers(db_path: Path) -> None:
+    first = make_key(db_path, "acme", ["package:read"])
+    second = make_key(db_path, "acme", ["package:read"])
+    with limited_client(db_path, 2) as client:
+        ok = client.get("/api/v1/rules", headers=bearer(first))
+        assert ok.headers["ratelimit-limit"] == "2"
+        assert ok.headers["ratelimit-remaining"] == "1"
+        assert client.get("/api/v1/rules", headers=bearer(first)).status_code == 200
+        over = client.get("/api/v1/rules", headers=bearer(first))
+        assert over.status_code == 429
+        assert int(over.headers["retry-after"]) >= 1
+        # Another key has its own budget.
+        assert client.get("/api/v1/rules", headers=bearer(second)).status_code == 200
+
+
+def test_rate_limit_zero_disables(db_path: Path) -> None:
+    with limited_client(db_path, 0) as client:
+        responses = [client.get("/api/v1/rules") for _ in range(5)]
+    assert all(r.status_code == 200 for r in responses)
+    assert "ratelimit-limit" not in responses[0].headers
