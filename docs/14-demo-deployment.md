@@ -3,6 +3,15 @@
 [`render.yaml`](../render.yaml) deploys a public demo on Render's free plans, at no cost.
 It is a demonstration, not a production deployment.
 
+**Live:** dashboard <https://packsentinel-web-60vm.onrender.com>, API
+<https://packsentinel-api-60vm.onrender.com> (`/healthz`, `/readyz`; other routes need a
+key). Deployed 2026-12-29 from commit `6f0f268`. The free database expires around
+2027-01-28 unless upgraded.
+
+Checked after the first deploy: `/readyz` reported Postgres and Key Value ready, an
+anonymous API request got 401, and analyzing `left-pad@1.3.0` from the dashboard went
+from download to verdict (allow, score 0) within seconds.
+
 ## What runs
 
 | Resource | Render type | Role |
