@@ -124,7 +124,7 @@ plan and roadmap, plus the [architecture decision records](docs/adr/).
 | M6 | CLI, scans API, GitHub Action ✅ |
 | M7 | Dynamic sandbox ✅ |
 | M8 | Evaluation report 🟡 false positives measured ([report](eval/REPORT.md)); malware recall needs the isolated host |
-| M9 | Hardening 🟡 API keys, scopes, audit log, rate limits, OSV malware alerts, CSP ([verification](docs/13-security-verification.md)); v1.0.0 tag pending |
+| M9 | Hardening ✅ API keys, scopes, audit log, rate limits, OSV malware alerts, CSP ([verification](docs/13-security-verification.md)); tagged v1.0.0 |
 
 ## Contributing and security
 
