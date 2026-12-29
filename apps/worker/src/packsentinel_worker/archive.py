@@ -110,6 +110,8 @@ def safe_extract_tgz(
     root = destination.resolve()
     result = ExtractionResult(root=root)
     seen: set[str] = set()
+    total = 0  # running sum: result.total_bytes would make the loop quadratic
+    checked_dirs: set[Path] = {root}  # directories already created and verified
 
     try:
         gz = cast(BinaryIO, gzip.GzipFile(fileobj=archive, mode="rb"))
@@ -133,15 +135,21 @@ def safe_extract_tgz(
                     raise UnsafeArchiveError("too_many_files", f"> {limits.max_files}")
                 if member.size > limits.max_file_bytes:
                     raise UnsafeArchiveError("file_too_large", f"{rel}: {member.size} bytes")
-                if result.total_bytes + member.size > limits.max_total_bytes:
+                if total + member.size > limits.max_total_bytes:
                     raise UnsafeArchiveError("archive_too_large", f"> {limits.max_total_bytes}")
 
-                target = (root / rel).resolve()
-                if not target.is_relative_to(root):  # defence in depth against odd resolvers
-                    raise UnsafeArchiveError("path_traversal", str(rel))
-                target.parent.mkdir(parents=True, exist_ok=True)
-                if target.parent.resolve() != target.parent or target.parent.is_symlink():
-                    raise UnsafeArchiveError("path_traversal", str(rel))
+                target = root / rel
+                parent = target.parent
+                if parent not in checked_dirs:
+                    # Resolve once per directory, not per file: links are refused above, so
+                    # a directory verified here cannot be redirected later in the archive.
+                    parent.mkdir(parents=True, exist_ok=True)
+                    resolved = parent.resolve()
+                    if resolved != parent or not resolved.is_relative_to(root):
+                        raise UnsafeArchiveError("path_traversal", str(rel))
+                    if parent.is_symlink():
+                        raise UnsafeArchiveError("path_traversal", str(rel))
+                    checked_dirs.add(parent)
 
                 source = tar.extractfile(member)
                 if source is None:  # pragma: no cover - isfile() members always have data
@@ -156,6 +164,7 @@ def safe_extract_tgz(
                         out.write(chunk)
                 target.chmod(0o644)  # never keep executable or setuid bits
                 seen.add(key)
+                total += written
                 result.files.append(ExtractedFile(rel.as_posix(), written))
         # Tar stops at its end-of-archive marker. Read the rest of the gzip stream so that
         # the CRC is verified (truncation/corruption) and trailing padding counts toward
