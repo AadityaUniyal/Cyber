@@ -1,15 +1,16 @@
 import "server-only";
 
+import { resolveApiKey, resolveApiUrl } from "@/lib/api-key";
 import type { PackageRef } from "@/lib/package-ref";
 import type { Alert, PackageVersion, RecentAnalysis, Ruleset, Scan, ScanSummary } from "@/lib/types";
 
 // Server-side base URL of the PackSentinel API. Never exposed to the browser: pages and
 // server actions call it on the user's behalf.
-const API_URL = process.env.PACKSENTINEL_API_URL ?? "http://localhost:8000";
+const API_URL = resolveApiUrl(process.env);
 const TIMEOUT_MS = 5000;
 // Dashboard key when the API requires authentication: package:read and scan:read to view,
 // scan:write for the Analyze button. Server-side only.
-const API_KEY = process.env.PACKSENTINEL_API_KEY ?? "";
+const API_KEY = resolveApiKey(process.env);
 const AUTH_HEADERS: Record<string, string> = API_KEY ? { Authorization: `Bearer ${API_KEY}` } : {};
 
 export type ApiHealth = { reachable: true; version: string } | { reachable: false };
