@@ -31,6 +31,7 @@ COPY apps/api apps/api
 COPY apps/worker apps/worker
 COPY apps/cli apps/cli
 COPY eval/src eval/src
+COPY infra/render/start-api.sh /usr/local/bin/packsentinel-start-api
 RUN uv sync --frozen --no-dev
 
 # Never run as root (threat model T1/T3: workers parse untrusted archives).
