@@ -9,6 +9,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from packsentinel_api.alerts import router as alerts_router
 from packsentinel_api.catalog import router as catalog_router
 from packsentinel_api.deps import CeleryDispatcher, Dispatcher
 from packsentinel_api.health import router as health_router
@@ -61,6 +62,7 @@ def create_app(
     app.include_router(packages_router)
     app.include_router(catalog_router)
     app.include_router(scans_router)
+    app.include_router(alerts_router)
     return app
 
 

@@ -18,6 +18,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from packsentinel_api.advisories import advisories_for
 from packsentinel_api.auth import Principal, ScanReader, ScanWriter, audit
 from packsentinel_api.deps import DispatcherDep, SessionDep
 from packsentinel_api.packages import current_ruleset_hash
@@ -237,7 +238,12 @@ async def create_scan(
 
 
 def _item_out(
-    item: ScanItem, analysis: Analysis | None, policy: Policy, now: datetime, final: bool
+    item: ScanItem,
+    analysis: Analysis | None,
+    policy: Policy,
+    now: datetime,
+    final: bool,
+    advisories: tuple[str, ...] = (),
 ) -> ScanItemOut:
     pv = item.package_version
     # A queued sandbox run can still raise the score, so the item waits for it.
@@ -257,6 +263,7 @@ def _item_out(
         published_at=pv.published_at,
         locked_integrity=item.integrity,
         known_integrity=pv.integrity,
+        advisories=advisories,
     )
     decision = evaluate_item(policy, facts, now, timed_out=final)
     top = []
@@ -301,9 +308,18 @@ async def _scan_out(
     analyses = await _current_analyses(
         session, [i.package_version_id for i in scan.items], with_findings=True
     )
+    known = await advisories_for(session, [i.package_version_id for i in scan.items])
     now = datetime.now(UTC)
     items = [
-        _item_out(i, analyses.get(i.package_version_id), policy, now, final) for i in scan.items
+        _item_out(
+            i,
+            analyses.get(i.package_version_id),
+            policy,
+            now,
+            final,
+            tuple(a.advisory_id for a in known.get(i.package_version_id, [])),
+        )
+        for i in scan.items
     ]
     for entry in scan.unverifiable:
         name, spec, reason = [*entry.split("\t", 2), "", ""][:3]

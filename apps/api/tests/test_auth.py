@@ -1,4 +1,4 @@
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -150,3 +150,16 @@ def test_rate_limit_zero_disables(db_path: Path) -> None:
         responses = [client.get("/api/v1/rules") for _ in range(5)]
     assert all(r.status_code == 200 for r in responses)
     assert "ratelimit-limit" not in responses[0].headers
+
+
+def test_alerts_are_private_and_need_scan_read(
+    auth_client: TestClient, db_path: Path, flag_advisory: Callable[[str, str, str], None]
+) -> None:
+    acme = make_key(db_path, "acme", ["scan:write", "scan:read"])
+    other = make_key(db_path, "other", ["scan:read"])
+    reader = make_key(db_path, "acme", ["package:read"])
+    auth_client.post("/api/v1/scans", json=SCAN, headers=bearer(acme))
+    flag_advisory("left-pad", "1.3.0", "MAL-2026-1")
+    assert len(auth_client.get("/api/v1/alerts", headers=bearer(acme)).json()) == 1
+    assert auth_client.get("/api/v1/alerts", headers=bearer(other)).json() == []
+    assert auth_client.get("/api/v1/alerts", headers=bearer(reader)).status_code == 403

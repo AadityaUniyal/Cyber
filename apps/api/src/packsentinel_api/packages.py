@@ -15,6 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from packsentinel_api.advisories import AdvisoryOut, advisories_for
 from packsentinel_api.auth import PackageReader, ScanWriter, audit
 from packsentinel_api.deps import DispatcherDep, SessionDep
 from packsentinel_core.db import Analysis, AnalysisStatus, IngestStatus, Package, PackageVersion
@@ -133,9 +134,16 @@ class PackageVersionOut(BaseModel):
     # Produced by the current analyzer and ruleset; null until they have run on this version.
     # Results from older rulesets stay in the database but are not reported as the verdict.
     analysis: AnalysisOut | None
+    # Published malicious-package advisories. Any entry means the gate blocks this version.
+    advisories: list[AdvisoryOut] = []
 
     @classmethod
-    def from_row(cls, row: PackageVersion, analysis: Analysis | None) -> "PackageVersionOut":
+    def from_row(
+        cls,
+        row: PackageVersion,
+        analysis: Analysis | None,
+        advisories: list[AdvisoryOut] | None = None,
+    ) -> "PackageVersionOut":
         return cls(
             ecosystem=row.package.ecosystem,
             name=row.package.name,
@@ -155,6 +163,7 @@ class PackageVersionOut(BaseModel):
             unpacked_bytes=row.unpacked_bytes,
             fetched_at=row.fetched_at,
             analysis=AnalysisOut.from_row(analysis) if analysis else None,
+            advisories=advisories or [],
         )
 
 
@@ -235,7 +244,10 @@ async def get_package_version(
     row = (await session.scalars(_version_query(ref))).first()
     if row is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"{ref} has not been requested")
-    return PackageVersionOut.from_row(row, await _current_analysis(session, row))
+    found = (await advisories_for(session, [row.id])).get(row.id, [])
+    return PackageVersionOut.from_row(
+        row, await _current_analysis(session, row), [AdvisoryOut.from_row(a) for a in found]
+    )
 
 
 @router.post(
