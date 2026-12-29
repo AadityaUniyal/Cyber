@@ -32,8 +32,8 @@ Checked on 2026-12-29 at the commit that adds this file.
   list entries ≤ 471 / 500 characters; organization and key names are capped at 100 characters in the database).
 - [x] New UI that shows package data escapes it: the advisory banner renders IDs and
   summaries as text, and the advisory link is built with `encodeURIComponent`.
-- [ ] CI security jobs (Semgrep, gitleaks, dependency review, audits) pass on the pushed
-  M9 commits (checked after push).
+- [x] CI security jobs (Semgrep, gitleaks, dependency review, audits) pass on the pushed
+  M9 commits (Security, CI and Demo gate workflows green on `035ac0c`).
 
 ## Still needed before a real deployment
 
