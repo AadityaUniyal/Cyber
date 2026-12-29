@@ -81,6 +81,30 @@ async function Report({
         </a>
       </div>
 
+      {data.advisories.length > 0 && (
+        <div
+          role="alert"
+          className="mt-6 rounded-md border border-[#b42324] bg-[#fdecec] p-4 text-[#7a1516] dark:border-[#ff9a9a] dark:bg-[#3a1414] dark:text-[#ffd0d0]"
+        >
+          <p className="font-semibold">⛔ Known malicious: this version is listed in a public advisory.</p>
+          <ul className="mt-2 list-disc pl-5 text-sm">
+            {data.advisories.map((a) => (
+              <li key={a.id}>
+                <a
+                  href={`https://osv.dev/vulnerability/${encodeURIComponent(a.id)}`}
+                  rel="noreferrer noopener"
+                  target="_blank"
+                  className="font-mono underline"
+                >
+                  {a.id}
+                </a>
+                {a.summary ? ` — ${a.summary}` : ""}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-sm">Policy gates block this version whatever its score or allow list.</p>
+        </div>
+      )}
       {fetchFailed && (
         <p role="alert" className="mt-6 text-[#b42324] dark:text-[#ff9a9a]">
           The package could not be fetched: <code className="font-mono">{data.ingest_error}</code>.

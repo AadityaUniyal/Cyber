@@ -52,6 +52,14 @@ export interface Analysis {
   breakdown: Contribution[];
 }
 
+export interface Advisory {
+  id: string;
+  source: string;
+  summary: string | null;
+  published_at: string | null;
+  first_seen_at: string;
+}
+
 export interface PackageVersion {
   ecosystem: "npm";
   name: string;
@@ -71,6 +79,7 @@ export interface PackageVersion {
   fetched_at: string | null;
   artifact_key: string | null;
   analysis: Analysis | null;
+  advisories: Advisory[];
 }
 
 export interface Rule {
