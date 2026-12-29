@@ -1,3 +1,4 @@
+import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -208,3 +209,26 @@ def test_queued_sandbox_run_keeps_the_item_pending(client: TestClient, db_path: 
         session.scalars(select(Analysis)).one().dynamic_status = "done"
         session.commit()
     assert client.get(f"{URL}/{scan['id']}").json()["verdict"] == "allow"
+
+
+def test_scan_history_is_newest_first_with_current_verdicts(
+    client: TestClient, db_path: Path
+) -> None:
+    first = client.post(URL, json={"packages": [pkg("good", "1.0.0")]}).json()
+    second = client.post(URL, json={"packages": [pkg("evil", "2.0.0")], "repository": "acme/app"})
+    finish(db_path, "good", "1.0.0", score=5)
+    finish(db_path, "evil", "2.0.0", score=85)
+    engine = create_engine(f"sqlite:///{db_path.as_posix()}")
+    with Session(engine) as session:  # SQLite timestamps have one-second resolution
+        older = session.get_one(Scan, uuid.UUID(first["id"]))
+        older.created_at = older.created_at - timedelta(minutes=5)
+        session.commit()
+    engine.dispose()
+
+    history = client.get(URL, params={"limit": 10}).json()
+    assert [h["id"] for h in history] == [second.json()["id"], first["id"]]
+    assert [h["verdict"] for h in history] == ["block", "allow"]
+    assert history[0]["repository"] == "acme/app"
+    assert history[0]["counts"]["block"] == 1
+    assert "items" not in history[0]
+    assert client.get(URL, params={"limit": 51}).status_code == 422

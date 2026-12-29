@@ -353,6 +353,40 @@ async def _scan_out(
     )
 
 
+class ScanSummaryOut(BaseModel):
+    id: uuid.UUID
+    created_at: datetime
+    source: str
+    repository: str | None
+    commit_sha: str | None
+    verdict: GateVerdict
+    counts: dict[GateVerdict, int]
+
+
+@router.get("/scans", response_model=list[ScanSummaryOut])
+async def list_scans(
+    session: SessionDep,
+    principal: ScanReader,
+    limit: Annotated[int, Query(ge=1, le=50)] = 20,
+) -> list[ScanSummaryOut]:
+    """The caller's organization's scans, newest first, with verdicts as of now.
+
+    Verdicts are computed on read (see ``_scan_out``), so each listed scan is evaluated;
+    the small ``limit`` cap keeps that bounded.
+    """
+    owner = Scan.org_id.is_(None) if principal.org_id is None else Scan.org_id == principal.org_id
+    ids = (
+        await session.scalars(
+            select(Scan.id).where(owner).order_by(Scan.created_at.desc()).limit(limit)
+        )
+    ).all()
+    summaries = []
+    for scan_id in ids:
+        full = await _scan_out(session, scan_id, principal, final=False)
+        summaries.append(ScanSummaryOut(**full.model_dump(exclude={"policy", "items"})))
+    return summaries
+
+
 @router.get("/scans/{scan_id}", response_model=ScanOut)
 async def get_scan(
     scan_id: uuid.UUID,

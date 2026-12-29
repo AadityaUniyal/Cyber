@@ -94,6 +94,20 @@ def test_scopes_are_enforced(auth_client: TestClient, db_path: Path) -> None:
     assert auth_client.post("/api/v1/scans", json=SCAN, headers=bearer(admin)).status_code == 201
 
 
+def test_scan_history_is_private_to_its_organization(
+    auth_client: TestClient, db_path: Path
+) -> None:
+    acme = make_key(db_path, "acme", ["scan:write", "scan:read"])
+    other = make_key(db_path, "other", ["scan:read"])
+    reader = make_key(db_path, "acme", ["package:read"])
+    scan_id = auth_client.post("/api/v1/scans", json=SCAN, headers=bearer(acme)).json()["id"]
+    assert [s["id"] for s in auth_client.get("/api/v1/scans", headers=bearer(acme)).json()] == [
+        scan_id
+    ]
+    assert auth_client.get("/api/v1/scans", headers=bearer(other)).json() == []
+    assert auth_client.get("/api/v1/scans", headers=bearer(reader)).status_code == 403
+
+
 def test_scans_are_private_to_their_organization(auth_client: TestClient, db_path: Path) -> None:
     acme = make_key(db_path, "acme", ["scan:write", "scan:read"])
     other = make_key(db_path, "other", ["scan:read"])

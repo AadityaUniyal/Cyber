@@ -59,6 +59,9 @@ Scoped npm names (`@scope/name`) are URL-encoded: `/packages/npm/%40scope%2Fname
 | GET | `/scans/{id}` | `scan:read` | Status and per-package verdicts after policy |
 | GET | `/projects/{id}/scans` | `scan:read` | History, paginated |
 
+> **Added after 1.0.0:** `GET /api/v1/scans?limit=20` (`scan:read`, ≤ 50) lists the
+> caller's organization's scans newest first, each with its verdict and counts as of now.
+>
 > **Implemented in M6, before projects exist:** `POST /api/v1/scans` and
 > `GET /api/v1/scans/{id}[?final=true]`. Until projects and API keys arrive in M9, the
 > policy is sent inside the scan request and stored on the scan. Gate decisions are
