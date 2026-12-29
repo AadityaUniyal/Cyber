@@ -17,6 +17,7 @@ Read in order; each builds on the previous one.
 | 11 | [Evaluation plan](11-evaluation-plan.md) | How we measure whether it works |
 | 12 | [Roadmap](12-roadmap.md) | Milestones and risks |
 | 13 | [Security verification](13-security-verification.md) | Threat model checked against the code (M9) |
+| 14 | [Demo deployment](14-demo-deployment.md) | Free Render demo: what runs and how it differs |
 
 ## Architecture Decision Records
 
