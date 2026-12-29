@@ -11,12 +11,15 @@ runner and returns `allow`, `warn` or `block`, with the evidence behind the verd
 [![CI](https://github.com/AadityaUniyal/Cyber/actions/workflows/ci.yml/badge.svg)](https://github.com/AadityaUniyal/Cyber/actions/workflows/ci.yml)
 [![Security](https://github.com/AadityaUniyal/Cyber/actions/workflows/security.yml/badge.svg)](https://github.com/AadityaUniyal/Cyber/actions/workflows/security.yml)
 
-> **Status:** M7 (dynamic sandbox) complete. `packsentinel scan` checks every package a
-> `package-lock.json` installs, and a GitHub Action posts the result on the pull
-> request and fails the check on block. The [demo](examples/demo-gate/) shows a hijacked
-> release being blocked. The dashboard at http://localhost:3000 explains each verdict.
-> The dynamic sandbox (M7) installs risky packages in an isolated container seeded with
-> fake credentials and flags any that send them out.
+> **Status: v1.0.0.** `packsentinel scan` checks every package a `package-lock.json`
+> installs; the GitHub Action posts the result on the pull request and fails the check on
+> block. The dashboard explains each verdict, tracks scans and alerts, and installs as an
+> app. Measured on 500 popular releases: 0.4% flagged at warn, none blocked
+> ([evaluation](eval/REPORT.md)). Recall on real malware is not measured yet.
+
+<p align="center">
+  <img src="docs/images/package-report.jpg" alt="PackSentinel report for esbuild 0.24.0: risk score 33 of 100, verdict allow, with a per-rule score breakdown and the changes since 0.23.1" width="820">
+</p>
 
 ## How it works
 
@@ -44,6 +47,38 @@ flowchart LR
 - **CI gate and dashboard:** lockfile scanning, per-project policy, overrides with an
   audit trail.
 
+## Architecture
+
+```mermaid
+flowchart TB
+  subgraph Clients
+    CLI[packsentinel CLI]
+    GHA[GitHub Action]
+    UI[Dashboard PWA<br/>Next.js]
+  end
+  CLI & GHA -->|Bearer API key| API
+  UI -->|server-side, own key| API
+  API[FastAPI<br/>auth, scopes, rate limits, audit log] --> PG[(PostgreSQL)]
+  API -->|enqueue| R[(Redis)]
+  R --> W[Celery workers<br/>fetch, analyze]
+  W -->|verified tarballs| S3[(S3 storage)]
+  W --> PG
+  W -->|risky versions| SB[Sandbox worker<br/>gVisor, honeytokens, sinkhole]
+  B[Celery beat] -->|hourly| OSV[OSV API<br/>MAL- advisories]
+  B --> R
+  W -->|npm registry, allow-listed hosts| NPM[(registry.npmjs.org)]
+```
+
+Design details: [architecture](docs/05-architecture.md), [detection engine](docs/07-detection-engine.md),
+[API](docs/09-api-design.md), [threat model](docs/10-threat-model.md) and
+[security verification](docs/13-security-verification.md).
+
+## Screenshots
+
+| Lookup and recent analyses | Scan report |
+|---|---|
+| ![Dashboard home with a package lookup form and the recently analyzed versions](docs/images/dashboard-home.jpg) | ![A local demo scan of four packages, all allowed, with counts per verdict](docs/images/scan-report.jpg) |
+
 ## Quickstart (local development)
 
 Requirements: Docker Desktop, [uv](https://docs.astral.sh/uv/), Node.js 22+ (with corepack).
@@ -56,6 +91,11 @@ open http://localhost:3000        # dashboard: look up e.g. esbuild@0.24.0
 uv run packsentinel analyze npm:left-pad@1.3.0   # same analysis from the terminal; exit code = verdict
 uv run packsentinel scan path/to/package-lock.json  # gate a whole lockfile: 0 pass, 2 block, 3 error
 ```
+
+**Install the dashboard as an app.** Open the dashboard in Chrome, Edge or Safari and
+choose *Install PackSentinel* (address bar) or *Add to Home Screen* (mobile). It opens in
+its own window with shortcuts to Lookup, Alerts and Rules. Browsers only offer this on
+`localhost` or over HTTPS. Offline, it shows a notice instead of old verdicts.
 
 Gate pull requests with the GitHub Action (the API must be reachable from the runner):
 
@@ -100,7 +140,7 @@ cd apps/web && corepack pnpm install && corepack pnpm lint && corepack pnpm type
 | `apps/web` | Next.js dashboard: package lookup, report with breakdown/diff/findings, rule catalog |
 | `infra/` | Dockerfiles and service config |
 
-## Planned stack
+## Stack
 
 FastAPI · Celery + Redis · PostgreSQL · SeaweedFS (S3) · Next.js · Docker + gVisor · Typer CLI ·
 GitHub Actions
