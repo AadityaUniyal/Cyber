@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 
 import { ScrollToHash } from "@/components/scroll-to-hash";
+import { Loading } from "@/components/states";
 import { getRuleset } from "@/lib/api";
 import type { Family } from "@/lib/types";
 
@@ -20,7 +21,7 @@ export default function RulesPage() {
         counted once as weight × confidence and capped at 100: below 40 allow, 40–69 warn, 70+
         block. Weights are starting values, to be tuned on a validation set.
       </p>
-      <Suspense fallback={<p className="mt-8 text-sm text-zinc-500">Loading rules…</p>}>
+      <Suspense fallback={<Loading label="Loading rules" />}>
         <RuleList />
       </Suspense>
     </>
@@ -29,18 +30,18 @@ export default function RulesPage() {
 
 async function RuleList() {
   const result = await getRuleset();
-  if (!result.ok) return <p className="mt-8 text-sm text-zinc-500">{result.message}</p>;
+  if (!result.ok) return <p className="mt-8 text-sm text-zinc-500 dark:text-zinc-400">{result.message}</p>;
   const { rules, analyzer_version, ruleset_hash } = result.data;
   return (
     <>
       <ScrollToHash />
-      <p className="mt-2 text-xs text-zinc-500">
+      <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
         Analyzer {analyzer_version} · ruleset {ruleset_hash.slice(0, 12)} · {rules.length} rules
       </p>
       {FAMILIES.map((family) => (
         <section key={family.id} className="mt-10" aria-labelledby={`fam-${family.id}`}>
           <h2 id={`fam-${family.id}`} className="text-lg font-semibold">{family.title}</h2>
-          <p className="text-sm text-zinc-500">{family.intro}</p>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">{family.intro}</p>
           <dl className="mt-4 divide-y divide-zinc-200 dark:divide-zinc-800">
             {rules
               .filter((r) => r.family === family.id)
@@ -48,7 +49,7 @@ async function RuleList() {
                 <div key={rule.id} id={rule.id} className="scroll-mt-6 py-3 target:rounded target:bg-zinc-100 target:px-2 dark:target:bg-zinc-900">
                   <dt className="flex flex-wrap items-center gap-3">
                     <span className="font-mono text-sm">{rule.id}</span>
-                    <span className="text-xs uppercase text-zinc-500">{rule.severity}</span>
+                    <span className="text-xs uppercase text-zinc-500 dark:text-zinc-400">{rule.severity}</span>
                     <span className="ml-auto text-sm tabular-nums">
                       {rule.weight > 0 ? `+${rule.weight}` : `−${Math.abs(rule.weight)}`}
                     </span>

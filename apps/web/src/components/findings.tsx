@@ -12,21 +12,21 @@ const SEVERITY_STYLE: Record<Severity, string> = {
   critical: "border-[#dc3c3d] text-[#b42324] dark:text-[#ff7b7b]",
   high: "border-[#dc3c3d]/60 text-[#b42324] dark:text-[#ff9a9a]",
   medium: "border-zinc-400 text-zinc-700 dark:text-zinc-300",
-  low: "border-zinc-300 text-zinc-500",
-  info: "border-zinc-300 text-zinc-500",
+  low: "border-zinc-300 text-zinc-500 dark:text-zinc-400",
+  info: "border-zinc-300 text-zinc-500 dark:text-zinc-400",
 };
 
 export function FindingsList({ findings, rules }: { findings: Finding[]; rules: Map<string, Rule> }) {
   const visible = findings.filter((f) => f.weight !== 0 || f.rule_id === "static.engine_rule_error");
   if (visible.length === 0) {
-    return <p className="text-sm text-zinc-500">No findings. None of the rules matched this version.</p>;
+    return <p className="text-sm text-zinc-500 dark:text-zinc-400">No findings. None of the rules matched this version.</p>;
   }
   const families = (Object.keys(FAMILY_TITLES) as Family[]).filter((fam) => visible.some((f) => f.family === fam));
   return (
     <div className="space-y-8">
       {families.map((family) => (
         <section key={family} aria-labelledby={`family-${family}`}>
-          <h3 id={`family-${family}`} className="text-sm font-semibold uppercase tracking-wide text-zinc-500">
+          <h3 id={`family-${family}`} className="text-sm font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
             {FAMILY_TITLES[family]}
           </h3>
           <ul className="mt-3 space-y-3">
@@ -60,9 +60,9 @@ function FindingItem({ finding, rule }: { finding: Finding; rule: Rule | undefin
           {finding.rule_id}
         </a>
         {finding.confidence < 1 && (
-          <span className="text-xs text-zinc-500">confidence {finding.confidence}</span>
+          <span className="text-xs text-zinc-500 dark:text-zinc-400">confidence {finding.confidence}</span>
         )}
-        {location && <span className="ml-auto font-mono text-xs text-zinc-500">{revealInvisible(location)}</span>}
+        {location && <span className="ml-auto font-mono text-xs text-zinc-500 dark:text-zinc-400">{revealInvisible(location)}</span>}
       </div>
       <p className="mt-2 text-sm">{revealInvisible(finding.message)}</p>
       {finding.evidence && (

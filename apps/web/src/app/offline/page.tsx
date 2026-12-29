@@ -10,7 +10,7 @@ export default function OfflinePage() {
         PackSentinel needs a connection to your PackSentinel server to look up packages.
         Verdicts are never shown from a cache, so an old result cannot pass for a current one.
       </p>
-      <p className="mt-6 text-sm text-zinc-500">Reconnect and reload this page.</p>
+      <p className="mt-6 text-sm text-zinc-500 dark:text-zinc-400">Reconnect and reload this page.</p>
     </div>
   );
 }

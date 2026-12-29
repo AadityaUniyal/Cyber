@@ -44,11 +44,11 @@ async function AlertList() {
               href={`https://osv.dev/vulnerability/${encodeURIComponent(alert.advisory)}`}
               rel="noreferrer noopener"
               target="_blank"
-              className="font-mono text-sm text-zinc-500 underline"
+              className="font-mono text-sm text-zinc-500 dark:text-zinc-400 underline"
             >
               {alert.advisory}
             </a>
-            <span className="ml-auto text-sm text-zinc-500">reported {formatDate(alert.first_seen_at)}</span>
+            <span className="ml-auto text-sm text-zinc-500 dark:text-zinc-400">reported {formatDate(alert.first_seen_at)}</span>
           </div>
           {alert.summary && <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">{revealInvisible(alert.summary)}</p>}
           <p className="mt-2 text-sm">

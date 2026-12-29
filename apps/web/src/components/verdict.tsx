@@ -51,7 +51,7 @@ export function ScoreMeter({
     <div>
       <div className="flex items-baseline gap-1">
         <span className="text-4xl font-semibold tabular-nums">{score}</span>
-        <span className="text-sm text-zinc-500">/ 100 risk score</span>
+        <span className="text-sm text-zinc-500 dark:text-zinc-400">/ 100 risk score</span>
       </div>
       <div
         role="meter"
@@ -67,7 +67,7 @@ export function ScoreMeter({
           <span key={t} className="absolute -top-1 h-4 w-0.5 bg-zinc-400 dark:bg-zinc-500" style={{ left: `${t}%` }} aria-hidden />
         ))}
       </div>
-      <div className="relative mt-1 h-4 text-xs text-zinc-500" aria-hidden>
+      <div className="relative mt-1 h-4 text-xs text-zinc-500 dark:text-zinc-400" aria-hidden>
         <span className="absolute -translate-x-1/2" style={{ left: `${warnAt}%` }}>warn {warnAt}</span>
         <span className="absolute -translate-x-1/2" style={{ left: `${blockAt}%` }}>block {blockAt}</span>
       </div>

@@ -48,12 +48,12 @@ async function ScanList() {
             >
               <VerdictBadge verdict={scan.verdict === "pending" ? "pending" : scan.verdict} size="sm" />
               <span className="font-medium">{scan.repository ?? "Local scan"}</span>
-              {scan.commit_sha && <span className="font-mono text-xs text-zinc-500">{scan.commit_sha.slice(0, 7)}</span>}
-              <span className="text-sm text-zinc-500">
+              {scan.commit_sha && <span className="font-mono text-xs text-zinc-500 dark:text-zinc-400">{scan.commit_sha.slice(0, 7)}</span>}
+              <span className="text-sm text-zinc-500 dark:text-zinc-400">
                 {plural(total, "package")}
                 {flagged > 0 ? ` · ${flagged} ${flagged === 1 ? "needs" : "need"} attention` : ""}
               </span>
-              <span className="ml-auto text-sm text-zinc-500">{formatDate(scan.created_at)}</span>
+              <span className="ml-auto text-sm text-zinc-500 dark:text-zinc-400">{formatDate(scan.created_at)}</span>
             </Link>
           </li>
         );

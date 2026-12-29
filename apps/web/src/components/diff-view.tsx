@@ -15,7 +15,7 @@ export function DiffView({ diff, version }: { diff: DiffSummary; version: string
               <span aria-hidden>+ </span>
               {c.name}
               <span className="sr-only"> (new)</span>
-              {c.file && <span className="ml-1 font-mono text-xs text-zinc-500">{revealInvisible(c.file)}</span>}
+              {c.file && <span className="ml-1 font-mono text-xs text-zinc-500 dark:text-zinc-400">{revealInvisible(c.file)}</span>}
             </li>
           ))}
           {diff.capabilities.unchanged.map((c) => (
@@ -24,13 +24,13 @@ export function DiffView({ diff, version }: { diff: DiffSummary; version: string
             </li>
           ))}
           {diff.capabilities.removed.map((c) => (
-            <li key={c} className="rounded-full border border-dashed border-zinc-300 px-2.5 py-0.5 text-zinc-500 line-through dark:border-zinc-700">
+            <li key={c} className="rounded-full border border-dashed border-zinc-300 px-2.5 py-0.5 text-zinc-500 dark:text-zinc-400 line-through dark:border-zinc-700">
               {c}
               <span className="sr-only"> (removed)</span>
             </li>
           ))}
           {diff.capabilities.added.length + diff.capabilities.unchanged.length + diff.capabilities.removed.length === 0 && (
-            <li className="text-zinc-500">None detected in either version.</li>
+            <li className="text-zinc-500 dark:text-zinc-400">None detected in either version.</li>
           )}
         </ul>
       </div>
@@ -38,7 +38,7 @@ export function DiffView({ diff, version }: { diff: DiffSummary; version: string
       <table className="w-full table-fixed border-collapse">
         <caption className="sr-only">Before and after</caption>
         <thead>
-          <tr className="border-b border-zinc-200 text-left text-xs text-zinc-500 dark:border-zinc-800">
+          <tr className="border-b border-zinc-200 text-left text-xs text-zinc-500 dark:text-zinc-400 dark:border-zinc-800">
             <th className="w-28 py-2 font-medium sm:w-40" scope="col"></th>
             <th className="py-2 font-medium" scope="col">{diff.baseline_version}</th>
             <th className="py-2 font-medium" scope="col">{version}</th>
@@ -88,7 +88,7 @@ function Row({ label, before, after, changed = false, mono = false }: {
   const cell = `py-2 pr-3 break-words ${mono ? "font-mono text-xs" : ""}`;
   return (
     <tr className="border-b border-zinc-100 dark:border-zinc-900">
-      <th scope="row" className="py-2 pr-3 text-left font-normal text-zinc-500">{label}</th>
+      <th scope="row" className="py-2 pr-3 text-left font-normal text-zinc-500 dark:text-zinc-400">{label}</th>
       <td className={cell}>{revealInvisible(before)}</td>
       <td className={`${cell} ${changed ? "font-medium text-[#b42324] dark:text-[#ff9a9a]" : ""}`}>
         {changed && <span className="sr-only">Changed: </span>}

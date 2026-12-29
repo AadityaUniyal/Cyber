@@ -38,14 +38,14 @@ async function ScanReport({ id }: { id: string }) {
   return (
     <>
       {pending && <AutoRefresh />}
-      <nav aria-label="Breadcrumb" className="text-sm text-zinc-500">
+      <nav aria-label="Breadcrumb" className="text-sm text-zinc-500 dark:text-zinc-400">
         <Link href="/scans" className="hover:underline">Scans</Link> /
       </nav>
       <div className="mt-2 flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-semibold">{scan.repository ?? "Local scan"}</h1>
         <VerdictBadge verdict={scan.verdict} />
       </div>
-      <p className="mt-2 text-sm text-zinc-500">
+      <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
         {formatDate(scan.created_at)} · from {scan.source}
         {scan.commit_sha && <> · commit <span className="font-mono">{scan.commit_sha.slice(0, 12)}</span></>}
       </p>
@@ -53,7 +53,7 @@ async function ScanReport({ id }: { id: string }) {
       <dl className="mt-6 grid grid-cols-3 gap-2 sm:grid-cols-5 sm:gap-3">
         {ORDER.map((v) => (
           <div key={v} className="rounded-lg border border-zinc-200 p-2 sm:p-3 dark:border-zinc-800">
-            <dt className="text-xs uppercase tracking-wide text-zinc-500">{v}</dt>
+            <dt className="text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400">{v}</dt>
             <dd className="text-2xl font-semibold tabular-nums">{scan.counts[v]}</dd>
           </div>
         ))}
@@ -69,7 +69,7 @@ async function ScanReport({ id }: { id: string }) {
           <li key={`${item.name}@${item.version ?? ""}`} className="p-3">
             <div className="flex items-center gap-2">
               <VerdictBadge verdict={item.verdict} size="sm" />
-              <span className="ml-auto text-sm tabular-nums text-zinc-500">{item.score ?? "–"}</span>
+              <span className="ml-auto text-sm tabular-nums text-zinc-500 dark:text-zinc-400">{item.score ?? "–"}</span>
             </div>
             <p className="mt-2 break-all font-mono text-sm">
               {item.version ? (
@@ -89,7 +89,7 @@ async function ScanReport({ id }: { id: string }) {
       <div className="mt-8 hidden overflow-x-auto rounded-lg border border-zinc-200 sm:block dark:border-zinc-800">
         <table className="w-full text-left text-sm">
           <caption className="sr-only">Packages in this scan, worst verdict first</caption>
-          <thead className="bg-zinc-50 text-xs uppercase tracking-wide text-zinc-500 dark:bg-zinc-900">
+          <thead className="bg-zinc-50 text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400 dark:bg-zinc-900">
             <tr>
               <th scope="col" className="px-4 py-2">Verdict</th>
               <th scope="col" className="px-4 py-2">Package</th>
@@ -115,7 +115,7 @@ async function ScanReport({ id }: { id: string }) {
                 <td className="px-4 py-2 text-zinc-600 dark:text-zinc-400">
                   {revealInvisible(item.reason)}
                   {item.findings[0] && (
-                    <span className="block text-xs text-zinc-500">{revealInvisible(item.findings[0].message)}</span>
+                    <span className="block text-xs text-zinc-500 dark:text-zinc-400">{revealInvisible(item.findings[0].message)}</span>
                   )}
                 </td>
               </tr>

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
@@ -6,15 +7,22 @@ import { ScoreBreakdown } from "@/components/breakdown";
 import { DiffView } from "@/components/diff-view";
 import { FindingsList } from "@/components/findings";
 import { LookupForm } from "@/components/lookup-form";
+import { Loading } from "@/components/states";
 import { ScoreMeter, VerdictBadge } from "@/components/verdict";
 import { getPackageVersion, getRuleset } from "@/lib/api";
 import { formatBytes, formatDate } from "@/lib/display";
 import { refFromSegments } from "@/lib/package-ref";
 import type { Analysis, PackageVersion, Rule } from "@/lib/types";
 
+export async function generateMetadata({ params }: PageProps<"/packages/[ecosystem]/[...ref]">): Promise<Metadata> {
+  const { ecosystem, ref } = await params;
+  const parsed = refFromSegments(ecosystem, ref);
+  return { title: parsed.ok ? `${parsed.ref.name}@${parsed.ref.version} · PackSentinel` : "PackSentinel" };
+}
+
 export default function PackagePage({ params, searchParams }: PageProps<"/packages/[ecosystem]/[...ref]">) {
   return (
-    <Suspense fallback={<p className="text-sm text-zinc-500">Loading report…</p>}>
+    <Suspense fallback={<Loading label="Loading report" />}>
       {Promise.all([params, searchParams]).then(([{ ecosystem, ref }, query]) => (
         <Report ecosystem={ecosystem} segments={ref} requested={query.requested === "1"} />
       ))}
@@ -81,7 +89,7 @@ async function Report({
           href={`https://www.npmjs.com/package/${ref.name}/v/${ref.version}`}
           rel="noreferrer noopener"
           target="_blank"
-          className="ml-auto text-sm text-zinc-500 hover:underline"
+          className="ml-auto text-sm text-zinc-500 dark:text-zinc-400 hover:underline"
         >
           View on npm ↗
         </a>
@@ -146,7 +154,7 @@ async function Report({
             </div>
             <div>
               <h2 className="text-lg font-semibold">Score breakdown</h2>
-              <p className="mb-3 text-sm text-zinc-500">
+              <p className="mb-3 text-sm text-zinc-500 dark:text-zinc-400">
                 Each rule counts once, at its strongest finding. Green bars are trust signals.
               </p>
               <ScoreBreakdown items={analysis.breakdown} />
@@ -163,7 +171,7 @@ async function Report({
               {analysis.diff ? (
                 <DiffView diff={analysis.diff} version={ref.version} />
               ) : (
-                <p className="text-sm text-zinc-500">
+                <p className="text-sm text-zinc-500 dark:text-zinc-400">
                   {data.previous_version
                     ? `The previous release (${data.previous_version}) could not be compared, so diff signals were not used.`
                     : "This is the first release, so there is nothing to compare with."}
@@ -177,7 +185,7 @@ async function Report({
             <FindingsList findings={analysis.findings} rules={rules} />
           </section>
 
-          <p className="mt-12 text-xs text-zinc-500">
+          <p className="mt-12 text-xs text-zinc-500 dark:text-zinc-400">
             Analyzer {analysis.analyzer_version} · ruleset {analysis.ruleset_hash.slice(0, 12)} · finished{" "}
             {formatDate(analysis.finished_at)}
             {analysis.truncated && " · some files were too large or binary to scan"}
@@ -202,13 +210,13 @@ function Facts({ data }: { data: PackageVersion }) {
     <dl className="mt-8 space-y-2 text-sm">
       {rows.map(([label, value]) => (
         <div key={label} className="grid grid-cols-[7.5rem_1fr] gap-2">
-          <dt className="text-zinc-500">{label}</dt>
+          <dt className="text-zinc-500 dark:text-zinc-400">{label}</dt>
           <dd className="break-words">{value}</dd>
         </div>
       ))}
       {data.integrity && (
         <div className="grid grid-cols-[7.5rem_1fr] gap-2">
-          <dt className="text-zinc-500">Integrity</dt>
+          <dt className="text-zinc-500 dark:text-zinc-400">Integrity</dt>
           <dd className="truncate font-mono text-xs" title={data.integrity}>{data.integrity}</dd>
         </div>
       )}

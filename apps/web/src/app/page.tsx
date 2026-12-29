@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { LookupForm } from "@/components/lookup-form";
+import { Loading } from "@/components/states";
 import { VerdictBadge } from "@/components/verdict";
 import { getRecentAnalyses } from "@/lib/api";
 import { formatDate } from "@/lib/display";
@@ -11,7 +12,7 @@ const signals = [
   { name: "Static analysis", detail: "Install scripts, obfuscation, credential-file access, exfiltration channels." },
   { name: "Registry metadata", detail: "Package age, maintainer changes, typosquatting, provenance." },
   { name: "Version diff", detail: "Capabilities a release gained since the previous version." },
-  { name: "Sandbox", detail: "Install under gVisor with honeytokens (milestone M7)." },
+  { name: "Sandbox", detail: "Install and import inside a gVisor sandbox seeded with fake credentials." },
 ];
 
 const examples = ["left-pad@1.3.0", "esbuild@0.24.0", "crossenv@0.0.2-security"];
@@ -27,7 +28,7 @@ export default function Home() {
         analyzes each package version first and explains its verdict.
       </p>
       <LookupForm />
-      <p className="mt-2 text-sm text-zinc-500">
+      <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
         Try{" "}
         {examples.map((e, i) => (
           <span key={e}>
@@ -40,7 +41,7 @@ export default function Home() {
 
       <section className="mt-14" aria-labelledby="recent-heading">
         <h2 id="recent-heading" className="text-lg font-semibold">Recently analyzed</h2>
-        <Suspense fallback={<p className="mt-3 text-sm text-zinc-500">Loading…</p>}>
+        <Suspense fallback={<Loading label="Loading recent analyses" />}>
           <RecentAnalyses />
         </Suspense>
       </section>
@@ -59,9 +60,9 @@ export default function Home() {
 
 async function RecentAnalyses() {
   const result = await getRecentAnalyses(10);
-  if (!result.ok) return <p className="mt-3 text-sm text-zinc-500">{result.message}</p>;
+  if (!result.ok) return <p className="mt-3 text-sm text-zinc-500 dark:text-zinc-400">{result.message}</p>;
   if (result.data.length === 0) {
-    return <p className="mt-3 text-sm text-zinc-500">Nothing analyzed yet with the current rules.</p>;
+    return <p className="mt-3 text-sm text-zinc-500 dark:text-zinc-400">Nothing analyzed yet with the current rules.</p>;
   }
   return (
     <ul className="mt-3 divide-y divide-zinc-200 rounded-lg border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
@@ -71,10 +72,10 @@ async function RecentAnalyses() {
             href={packagePath({ ecosystem: a.ecosystem, name: a.name, version: a.version })}
             className="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-900"
           >
-            <span className="font-mono">{a.name}@{a.version}</span>
-            <span className="ml-auto tabular-nums text-zinc-500">{a.score ?? "–"}</span>
+            <span className="min-w-0 truncate font-mono">{a.name}@{a.version}</span>
+            <span className="ml-auto tabular-nums text-zinc-500 dark:text-zinc-400">{a.score ?? "–"}</span>
             {a.verdict && <VerdictBadge verdict={a.verdict} size="sm" />}
-            <span className="w-24 text-right text-xs text-zinc-500">{formatDate(a.finished_at)}</span>
+            <span className="hidden w-24 text-right text-xs sm:inline text-zinc-500 dark:text-zinc-400">{formatDate(a.finished_at)}</span>
           </Link>
         </li>
       ))}

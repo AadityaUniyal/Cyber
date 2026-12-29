@@ -4,7 +4,7 @@ import type { Contribution } from "@/lib/types";
  * zero; values are printed, so the list doubles as its own table view. */
 export function ScoreBreakdown({ items }: { items: Contribution[] }) {
   if (items.length === 0) {
-    return <p className="text-sm text-zinc-500">No rule added points.</p>;
+    return <p className="text-sm text-zinc-500 dark:text-zinc-400">No rule added points.</p>;
   }
   const max = Math.max(...items.map((i) => Math.abs(i.points)), 1);
   const hasNegative = items.some((i) => i.points < 0);
