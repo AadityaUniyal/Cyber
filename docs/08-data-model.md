@@ -127,13 +127,31 @@ erDiagram
 > `policy jsonb` (as sent), `unverifiable jsonb` and `created_at`. `scan_item` has
 > `scan_id`, `package_version_id`, `integrity` (from the lockfile) and `dev`, unique per
 > scan. Verdicts are not stored: they are computed on read from the current analyses, so
-> a scan never shows a stale result. `project_id` arrives with projects in M9.
+> a scan never shows a stale result.
 
 **`override`**: `org_id`, `project_id null` (null = org-wide), `package_version_id`,
 `verdict`, `reason`, `created_by`, `expires_at`.
 
 **`audit_log`**: append-only; `org_id`, `actor`, `action`, `target`, `metadata jsonb`,
 `created_at`.
+
+> **As built in M9** (migrations `ed123e753a28`, `c9acfe8c2666`):
+>
+> - `organization`: `id`, `name` (unique), `created_at`. Users and memberships wait for a
+>   dashboard login.
+> - `api_key`: as above, with a 12-character `prefix`, `key_hash` (SHA-256, unique; the
+>   key carries 240 random bits, so a slow hash adds nothing) and `created_at`.
+> - `scan.org_id`: nullable foreign key (cascade delete). Scans made without a key have
+>   none and are visible only to other keyless requests. Projects are not built yet; the
+>   policy stays on the scan.
+> - `audit_log`: `org_id` (nullable, set null on delete), `actor` (`key:<prefix>`,
+>   `admin-cli`, `system` or `anonymous`), `action`, `target`, `details jsonb`,
+>   `created_at` (indexed). The code only ever inserts.
+> - `advisory` (new, global): `package_version_id`, `advisory_id` (for example
+>   `MAL-2026-1234`), `source` (`osv`), `summary`, `published_at`, `first_seen_at`;
+>   unique per version and advisory.
+> - Overrides are allow-list entries in the scan's policy (with an optional `expires`
+>   date), so there is no `override` table yet.
 
 ## Indexes worth having from day one
 
