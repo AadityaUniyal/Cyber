@@ -16,6 +16,7 @@ Read in order; each builds on the previous one.
 | 10 | [Threat model](10-threat-model.md) | How PackSentinel itself could be attacked |
 | 11 | [Evaluation plan](11-evaluation-plan.md) | How we measure whether it works |
 | 12 | [Roadmap](12-roadmap.md) | Milestones and risks |
+| 13 | [Security verification](13-security-verification.md) | Threat model checked against the code (M9) |
 
 ## Architecture Decision Records
 

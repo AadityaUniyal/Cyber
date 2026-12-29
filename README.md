@@ -64,13 +64,26 @@ Gate pull requests with the GitHub Action (the API must be reachable from the ru
   with:
     api-url: https://packsentinel.example.internal
     policy: .github/packsentinel-policy.json   # optional: thresholds, cooldown, allow/deny
+    api-key: ${{ secrets.PACKSENTINEL_API_KEY }} # a scan:write + scan:read key
 ```
+
+API keys (the local stack accepts requests without one; production requires them):
+
+```bash
+docker compose exec api packsentinel-admin create-org acme
+docker compose exec api packsentinel-admin create-key --org acme --name ci --scopes scan:write,scan:read --expires-days 90
+export PACKSENTINEL_API_KEY=...   # shown once; the CLI and the dashboard read it from the environment
+```
+
+Set `PACKSENTINEL_AUTH_REQUIRED=true` to reject requests without a key. Keys are rate
+limited (600 requests a minute by default), and an hourly OSV check flags versions later
+reported as malware: see `GET /api/v1/alerts` and [the security verification](docs/13-security-verification.md).
 
 Run the checks that CI runs:
 
 ```bash
 uv sync
-uv run ruff check . && uv run ruff format --check . && uv run mypy packages apps
+uv run ruff check . && uv run ruff format --check . && uv run mypy packages apps eval
 uv run pytest --cov
 cd apps/web && corepack pnpm install && corepack pnpm lint && corepack pnpm typecheck && corepack pnpm test
 ```
@@ -111,7 +124,7 @@ plan and roadmap, plus the [architecture decision records](docs/adr/).
 | M6 | CLI, scans API, GitHub Action ✅ |
 | M7 | Dynamic sandbox ✅ |
 | M8 | Evaluation report 🟡 false positives measured ([report](eval/REPORT.md)); malware recall needs the isolated host |
-| M9 | Hardening and v1.0 |
+| M9 | Hardening 🟡 API keys, scopes, audit log, rate limits, OSV malware alerts, CSP ([verification](docs/13-security-verification.md)); v1.0.0 tag pending |
 
 ## Contributing and security
 
