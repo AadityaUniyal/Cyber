@@ -94,6 +94,22 @@ def test_allow_list_overrides_score_but_not_deny() -> None:
     assert decide(both, score=0).verdict is GateVerdict.BLOCK
 
 
+def test_allow_entries_lapse_after_their_last_day() -> None:
+    def entry(expires: str) -> ListEntry:
+        return ListEntry.model_validate({"package": "left-pad", "reason": "fp", "expires": expires})
+
+    assert decide(Policy(allow=[entry("2026-12-01")]), score=95).verdict is GateVerdict.ALLOW
+    lapsed = decide(Policy(allow=[entry("2026-11-30")]), score=95)
+    assert lapsed == Decision(GateVerdict.BLOCK, "risk score 95")
+
+
+def test_deny_entries_do_not_lapse() -> None:
+    old = ListEntry.model_validate(
+        {"package": "left-pad", "reason": "banned", "expires": "2020-01-01"}
+    )
+    assert decide(Policy(deny=[old])).verdict is GateVerdict.BLOCK
+
+
 def test_scoped_list_entries_parse() -> None:
     entry = ListEntry(package="@types/node@22.10.0", reason="pinned")
     assert entry.matches("@types/node", "22.10.0")

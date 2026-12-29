@@ -9,7 +9,7 @@ Everything here is a pure function so the API and the CLI decide the same way
 
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from enum import StrEnum
 from typing import Literal
 
@@ -45,12 +45,18 @@ _SEVERITY = {
 
 
 class ListEntry(BaseModel):
-    """``name`` matches every version, ``name@version`` one version."""
+    """``name`` matches every version, ``name@version`` one version.
+
+    ``expires`` (last valid day, UTC) makes an allow entry lapse, so an exception granted
+    for a false positive is reviewed again instead of living forever (threat model T11).
+    Deny entries never lapse: an expired ban must not silently let a package through.
+    """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     package: str = Field(min_length=1, max_length=471)
     reason: str = Field(min_length=1, max_length=500)
+    expires: date | None = None
 
     @field_validator("package")
     @classmethod
@@ -67,6 +73,9 @@ class ListEntry(BaseModel):
 
     def matches(self, name: str, version: str) -> bool:
         return self.package in (name, f"{name}@{version}")
+
+    def lapsed(self, now: datetime) -> bool:
+        return self.expires is not None and now.astimezone(UTC).date() > self.expires
 
 
 class Policy(BaseModel):
@@ -139,7 +148,7 @@ def evaluate_item(
         # Confirmed malware beats the allow list, which exists for heuristic false positives.
         return Decision(GateVerdict.BLOCK, f"known malicious: {', '.join(facts.advisories)}")
     for entry in policy.allow:
-        if entry.matches(facts.name, facts.version):
+        if entry.matches(facts.name, facts.version) and not entry.lapsed(now):
             return Decision(GateVerdict.ALLOW, f"allowed by policy: {entry.reason}")
 
     if facts.analysis_failed:
