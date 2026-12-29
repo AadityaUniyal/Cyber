@@ -42,7 +42,7 @@ Scopes: `package:read`, `scan:write`, `scan:read`, `policy:write`, `admin`.
 | Method | Path | Scope | Description |
 |--------|------|-------|-------------|
 | GET | `/packages/{eco}/{name}/{version}` | `package:read` | Ingest status plus the analysis made by the current ruleset: score, verdict, findings, per-rule score `breakdown`, the before/after `diff` summary (`null` until it exists) and the sandbox `dynamic_status`, `dynamic_runtime` and `dynamic_detail` |
-| POST | `/packages/{eco}/{name}/{version}/analyze` | `package:read` | Request analysis; `202` when work was queued, `200` when a current analysis already exists |
+| POST | `/packages/{eco}/{name}/{version}/analyze` | `scan:write` (M9; it queues work) | Request analysis; `202` when work was queued, `200` when a current analysis already exists |
 | GET | `/analyses?limit=20` | `package:read` | Most recently finished analyses made by the current ruleset (dashboard home) |
 | GET | `/rules` | `package:read` | Every reportable rule with family, severity, weight and explanation, plus the analyzer version and ruleset hash |
 
