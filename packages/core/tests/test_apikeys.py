@@ -3,6 +3,7 @@ import pytest
 from packsentinel_core.apikeys import (
     KEY_PREFIX,
     Scope,
+    derive_key,
     generate_key,
     hash_key,
     looks_like_key,
@@ -33,3 +34,22 @@ def test_parse_scopes() -> None:
     ]
     with pytest.raises(ValueError, match="not a valid Scope"):
         parse_scopes(["root"])
+
+
+# Shared with apps/web/tests/api-key.test.ts: both implementations must derive this key.
+SEED = "render-generated-seed-0123456789abcdef"
+SEED_KEY_SHA256 = "69d46d4c23e535d47c839e02ed26580f08bd55a02c3c8454996401d7e5b5a7a6"
+
+
+def test_derived_key_matches_the_shared_vector() -> None:
+    key = derive_key(SEED)
+    assert looks_like_key(key)
+    assert len(key) == 44
+    assert hash_key(key) == SEED_KEY_SHA256
+    assert derive_key(SEED) == key  # deterministic
+    assert derive_key(SEED + "x") != key
+
+
+def test_short_seeds_are_refused() -> None:
+    with pytest.raises(ValueError, match="at least 32"):
+        derive_key("too-short")
