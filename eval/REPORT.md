@@ -13,7 +13,7 @@
 - "Benign" is assumed, not verified. Both flagged packages were read by hand (see the failure analysis); neither turned out to be malicious.
 - Popular packages are the easiest benign set: well maintained, often with years of history, so the established-package dampener applies to most. A random sample of recently published packages would likely show a higher false-positive rate.
 - The ruleset was frozen (tag ruleset-v1.0) before this run and was not changed after seeing the results.
-- Scan time has a long tail: 36 of 500 releases took over 10 s and 8 over 60 s (the slowest, lucide-react, 182 s on a Windows laptop). The worker's soft limit is 240 s, so the slowest packages are near it on slower hardware. See the latency table.
+- Scan time has a long tail: 36 of 500 releases took over 10 s and 8 over 60 s (the slowest, lucide-react, 182 s), measured on a Windows laptop. Profiling showed two causes: antivirus scanning of every extracted file (Windows only) and a quadratic size check in the extractor, since fixed. After the fix, the full analysis of lucide-react takes 6.5 s in the Linux worker image. Scores are unaffected.
 - The typosquat list is built from the same popularity ranking as this set, so meta.typosquat cannot fire on these exact names by design.
 
 ## Data
