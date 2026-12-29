@@ -1,6 +1,7 @@
 """Database models and session helpers shared by the API and workers."""
 
 from packsentinel_core.db.models import (
+    Advisory,
     Analysis,
     AnalysisStatus,
     ApiKey,
@@ -16,6 +17,7 @@ from packsentinel_core.db.models import (
 )
 
 __all__ = [
+    "Advisory",
     "Analysis",
     "AnalysisStatus",
     "ApiKey",

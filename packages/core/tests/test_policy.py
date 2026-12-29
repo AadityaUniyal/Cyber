@@ -139,3 +139,11 @@ def test_unverifiable_entries_warn_unless_policy_says_otherwise() -> None:
 def test_naive_publish_times_are_read_as_utc() -> None:
     naive = (NOW - timedelta(hours=1)).replace(tzinfo=None)
     assert decide(Policy(min_release_age_hours=2), published_at=naive).verdict is GateVerdict.WARN
+
+
+def test_known_malicious_advisory_blocks_even_an_allowed_low_score() -> None:
+    allow = Policy(allow=[ListEntry(package="left-pad@1.3.0", reason="reviewed")])
+    decision = decide(allow, score=0, advisories=("MAL-2026-1",))
+    assert decision.verdict is GateVerdict.BLOCK
+    assert decision.reason == "known malicious: MAL-2026-1"
+    assert decide(score=None, advisories=("MAL-2026-1",)).verdict is GateVerdict.BLOCK

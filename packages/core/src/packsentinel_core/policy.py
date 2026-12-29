@@ -102,6 +102,7 @@ class ItemFacts:
     published_at: datetime | None = None
     locked_integrity: str | None = None
     known_integrity: str | None = None
+    advisories: tuple[str, ...] = ()  # published malicious-package advisories, e.g. MAL-...
 
 
 @dataclass(frozen=True)
@@ -134,6 +135,9 @@ def evaluate_item(
             return Decision(GateVerdict.BLOCK, f"denied by policy: {entry.reason}")
     if integrity_mismatch(facts.locked_integrity, facts.known_integrity):
         return Decision(GateVerdict.BLOCK, "lockfile integrity does not match the registry tarball")
+    if facts.advisories:
+        # Confirmed malware beats the allow list, which exists for heuristic false positives.
+        return Decision(GateVerdict.BLOCK, f"known malicious: {', '.join(facts.advisories)}")
     for entry in policy.allow:
         if entry.matches(facts.name, facts.version):
             return Decision(GateVerdict.ALLOW, f"allowed by policy: {entry.reason}")
