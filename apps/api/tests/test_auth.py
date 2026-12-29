@@ -88,6 +88,8 @@ def test_scopes_are_enforced(auth_client: TestClient, db_path: Path) -> None:
     assert auth_client.get("/api/v1/rules", headers=bearer(reader)).status_code == 200
     denied = auth_client.post("/api/v1/scans", json=SCAN, headers=bearer(reader))
     assert denied.status_code == 403
+    analyze = "/api/v1/packages/npm/left-pad/1.3.0/analyze"
+    assert auth_client.post(analyze, headers=bearer(reader)).status_code == 403
     admin = make_key(db_path, "acme", ["admin"])
     assert auth_client.post("/api/v1/scans", json=SCAN, headers=bearer(admin)).status_code == 201
 
