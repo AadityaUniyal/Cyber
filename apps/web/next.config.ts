@@ -1,8 +1,25 @@
 import type { NextConfig } from "next";
 
-// Baseline security headers. A nonce-based Content-Security-Policy is added in M9,
-// once the pages that render untrusted package data exist (threat model T5).
+// Security headers (threat model T5). Partial Prerendering serves a static shell, so a
+// per-request nonce cannot reach its inline scripts; the CSP therefore allows inline
+// scripts but nothing from another origin. React escaping stays the main XSS control,
+// and the browser never talks to the API directly, so connect-src is same-origin only.
+const isDev = process.env.NODE_ENV === "development";
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
 const securityHeaders = [
+  { key: "Content-Security-Policy", value: contentSecurityPolicy },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
