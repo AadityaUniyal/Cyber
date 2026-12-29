@@ -20,8 +20,8 @@ test("refuses short seeds", () => {
 });
 
 test("an explicit key or URL wins over derived values", () => {
-  assert.equal(resolveApiKey({ PACKSENTINEL_API_KEY: "explicit", PACKSENTINEL_API_KEY_SEED: SEED }), "explicit");
-  assert.equal(resolveApiKey({ PACKSENTINEL_API_KEY_SEED: SEED }), deriveKey(SEED));
+  assert.equal(resolveApiKey({ PACKSENTINEL_API_KEY: "explicit", PACKSENTINEL_DEMO_KEY_SEED: SEED }), "explicit");
+  assert.equal(resolveApiKey({ PACKSENTINEL_DEMO_KEY_SEED: SEED }), deriveKey(SEED));
   assert.equal(resolveApiKey({}), "");
   assert.equal(resolveApiUrl({ PACKSENTINEL_API_HOST: "api.example.com" }), "https://api.example.com");
   assert.equal(resolveApiUrl({ PACKSENTINEL_API_URL: "http://x:1", PACKSENTINEL_API_HOST: "y" }), "http://x:1");

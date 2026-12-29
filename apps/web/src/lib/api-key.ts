@@ -12,7 +12,7 @@ export function deriveKey(seed: string): string {
 /** The dashboard's key: an explicit PACKSENTINEL_API_KEY, else one derived from a seed. */
 export function resolveApiKey(env: Record<string, string | undefined>): string {
   if (env.PACKSENTINEL_API_KEY) return env.PACKSENTINEL_API_KEY;
-  if (env.PACKSENTINEL_API_KEY_SEED) return deriveKey(env.PACKSENTINEL_API_KEY_SEED);
+  if (env.PACKSENTINEL_DEMO_KEY_SEED) return deriveKey(env.PACKSENTINEL_DEMO_KEY_SEED);
   return "";
 }
 
