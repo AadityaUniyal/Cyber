@@ -187,6 +187,11 @@ class Scan(Base):
     __tablename__ = "scan"
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    # Owner. Null only for scans made before API keys existed, or with auth disabled in
+    # development; those are visible to no organization.
+    org_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("organization.id", ondelete="CASCADE"), index=True
+    )
     source: Mapped[str] = mapped_column(String(32))  # "cli", "github-action"
     repository: Mapped[str | None] = mapped_column(String(200))
     commit_sha: Mapped[str | None] = mapped_column(String(64))
@@ -214,3 +219,50 @@ class ScanItem(Base):
 
     scan: Mapped[Scan] = relationship(back_populates="items")
     package_version: Mapped[PackageVersion] = relationship()
+
+
+# ---------------------------------------------------------------- organizations (M9)
+class Organization(Base):
+    __tablename__ = "organization"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    name: Mapped[str] = mapped_column(String(100), unique=True)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class ApiKey(Base):
+    """A bearer key for the CLI, CI and the dashboard's server. Only a SHA-256 of the key
+    is stored: keys are 190+ bits of randomness, so a slow hash adds nothing."""
+
+    __tablename__ = "api_key"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    org_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("organization.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(100))
+    prefix: Mapped[str] = mapped_column(String(16))  # shown in listings to tell keys apart
+    key_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    scopes: Mapped[list[str]] = mapped_column(default=list)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    last_used_at: Mapped[datetime | None]
+    expires_at: Mapped[datetime | None]
+    revoked_at: Mapped[datetime | None]
+
+    organization: Mapped[Organization] = relationship()
+
+
+class AuditLog(Base):
+    """Append-only record of security-relevant actions. Never updated or deleted by code."""
+
+    __tablename__ = "audit_log"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    org_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("organization.id", ondelete="SET NULL"), index=True
+    )
+    actor: Mapped[str] = mapped_column(String(120))  # "key:<prefix>", "admin-cli", "system"
+    action: Mapped[str] = mapped_column(String(64))  # e.g. "api_key.create", "scan.create"
+    target: Mapped[str | None] = mapped_column(String(300))
+    details: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now(), index=True)
