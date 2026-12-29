@@ -1,0 +1,97 @@
+# PackSentinel public demo on Render's free plans (docs/14-demo-deployment.md).
+#
+# Free instances only: two web services, Postgres and Key Value. Render has no free
+# background workers, so the API container also runs one Celery worker with an embedded
+# beat scheduler (infra/render/start-api.sh). The sandbox is not deployed: it needs gVisor
+# on a dedicated host. Free web services sleep after 15 idle minutes, and the free
+# database expires 30 days after creation.
+
+envVarGroups:
+  - name: packsentinel-demo-key
+    envVars:
+      # Both services derive the dashboard's API key from this generated seed
+      # (packsentinel_core.apikeys.derive_key), so no key is ever copied by hand.
+      - key: PACKSENTINEL_DEMO_KEY_SEED
+        generateValue: true
+
+services:
+  - type: web
+    name: packsentinel-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./infra/docker/python.Dockerfile
+    dockerContext: .
+    dockerCommand: sh /usr/local/bin/packsentinel-start-api
+    healthCheckPath: /healthz
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths:
+        - packages/**
+        - apps/api/**
+        - apps/worker/**
+        - apps/cli/**
+        - eval/**
+        - infra/docker/python.Dockerfile
+        - infra/render/**
+        - pyproject.toml
+        - uv.lock
+    envVars:
+      - key: PACKSENTINEL_ENVIRONMENT
+        value: production
+      - key: PACKSENTINEL_AUTH_REQUIRED
+        value: "true"
+      - key: PACKSENTINEL_RATE_LIMIT_PER_MINUTE
+        value: "60"
+      - key: PACKSENTINEL_ARTIFACT_STORE
+        value: filesystem
+      - key: PACKSENTINEL_ARTIFACT_DIR
+        value: /tmp/packsentinel-artifacts
+      - key: PACKSENTINEL_DATABASE_URL
+        fromDatabase:
+          name: packsentinel-db
+          property: connectionString
+      - key: PACKSENTINEL_REDIS_URL
+        fromService:
+          type: keyvalue
+          name: packsentinel-kv
+          property: connectionString
+      - fromGroup: packsentinel-demo-key
+
+  - type: web
+    name: packsentinel-web
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./infra/docker/web.Dockerfile
+    dockerContext: .
+    healthCheckPath: /offline
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths:
+        - apps/web/**
+        - infra/docker/web.Dockerfile
+    envVars:
+      # Free web services cannot receive private-network traffic, so the dashboard
+      # calls the API over its public HTTPS address.
+      - key: PACKSENTINEL_API_HOST
+        fromService:
+          type: web
+          name: packsentinel-api
+          envVarKey: RENDER_EXTERNAL_HOSTNAME
+      - fromGroup: packsentinel-demo-key
+
+  - type: keyvalue
+    name: packsentinel-kv
+    plan: free
+    region: singapore
+    maxmemoryPolicy: noeviction # Celery broker: never drop queued tasks
+    ipAllowList: [] # private network only
+
+databases:
+  - name: packsentinel-db
+    plan: free
+    region: singapore
+    databaseName: packsentinel
+    user: packsentinel
+    ipAllowList: [] # private network only
