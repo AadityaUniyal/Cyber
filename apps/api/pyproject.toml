@@ -14,6 +14,9 @@ dependencies = [
   "celery[redis]>=5.4",
 ]
 
+[project.scripts]
+packsentinel-admin = "packsentinel_api.admin:main"
+
 [dependency-groups]
 dev = ["httpx>=0.28"]
 
