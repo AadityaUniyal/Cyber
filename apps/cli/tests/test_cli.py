@@ -11,20 +11,20 @@ runner = CliRunner()
 def test_version() -> None:
     result = runner.invoke(app, ["version"])
     assert result.exit_code == 0
-    assert result.stdout.strip() == "packsentinel 0.1.0"
+    assert result.stdout.strip() == "packsentinel 1.0.0"
 
 
 def test_health_ok(monkeypatch: pytest.MonkeyPatch) -> None:
     def fake_get(url: str, timeout: float) -> httpx.Response:
         assert url == "http://api.test/healthz"
         return httpx.Response(
-            200, json={"status": "ok", "version": "0.1.0"}, request=httpx.Request("GET", url)
+            200, json={"status": "ok", "version": "1.0.0"}, request=httpx.Request("GET", url)
         )
 
     monkeypatch.setattr(httpx, "get", fake_get)
     result = runner.invoke(app, ["health", "--api-url", "http://api.test/"])
     assert result.exit_code == 0
-    assert "API ok (0.1.0)" in result.stdout
+    assert "API ok (1.0.0)" in result.stdout
 
 
 def test_health_unreachable_exits_with_error_code(monkeypatch: pytest.MonkeyPatch) -> None:

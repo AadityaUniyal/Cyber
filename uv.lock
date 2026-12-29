@@ -976,7 +976,7 @@ wheels = [
 
 [[package]]
 name = "packsentinel-api"
-version = "0.1.0"
+version = "1.0.0"
 source = { editable = "apps/api" }
 dependencies = [
     { name = "celery", extra = ["redis"] },
@@ -1011,7 +1011,7 @@ dev = [{ name = "httpx", specifier = ">=0.28" }]
 
 [[package]]
 name = "packsentinel-cli"
-version = "0.1.0"
+version = "1.0.0"
 source = { editable = "apps/cli" }
 dependencies = [
     { name = "httpx" },
@@ -1028,7 +1028,7 @@ requires-dist = [
 
 [[package]]
 name = "packsentinel-core"
-version = "0.1.0"
+version = "1.0.0"
 source = { editable = "packages/core" }
 dependencies = [
     { name = "alembic" },
@@ -1049,7 +1049,7 @@ requires-dist = [
 
 [[package]]
 name = "packsentinel-eval"
-version = "0.1.0"
+version = "1.0.0"
 source = { editable = "eval" }
 dependencies = [
     { name = "httpx" },
@@ -1070,7 +1070,7 @@ requires-dist = [
 
 [[package]]
 name = "packsentinel-rules"
-version = "0.1.0"
+version = "1.0.0"
 source = { editable = "packages/rules" }
 dependencies = [
     { name = "packsentinel-core" },
@@ -1085,7 +1085,7 @@ requires-dist = [
 
 [[package]]
 name = "packsentinel-worker"
-version = "0.1.0"
+version = "1.0.0"
 source = { editable = "apps/worker" }
 dependencies = [
     { name = "boto3" },
@@ -1106,7 +1106,7 @@ requires-dist = [
 
 [[package]]
 name = "packsentinel-workspace"
-version = "0.1.0"
+version = "1.0.0"
 source = { virtual = "." }
 dependencies = [
     { name = "packsentinel-api" },
