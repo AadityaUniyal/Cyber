@@ -7,6 +7,7 @@ import { AutoRefresh } from "@/components/auto-refresh";
 import { ApiError, Loading } from "@/components/states";
 import { VerdictBadge } from "@/components/verdict";
 import { getScan } from "@/lib/api";
+import { blastRadius, installChain } from "@/lib/blast-radius";
 import { formatDate, revealInvisible } from "@/lib/display";
 import { packagePath } from "@/lib/package-ref";
 import type { GateVerdict } from "@/lib/types";
@@ -35,6 +36,7 @@ async function ScanReport({ id }: { id: string }) {
   }
   const scan = result.data;
   const pending = scan.counts.pending > 0;
+  const exposures = blastRadius(scan.items);
   return (
     <>
       {pending && <AutoRefresh />}
@@ -64,6 +66,31 @@ async function ScanReport({ id }: { id: string }) {
         </p>
       )}
 
+      {exposures.length > 0 && (
+        <section className="mt-8" aria-labelledby="radius-heading">
+          <h2 id="radius-heading" className="text-lg font-semibold">Blast radius</h2>
+          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+            Your direct dependencies that pull in flagged packages. Upgrading or replacing these fixes the most.
+          </p>
+          <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+            {exposures.map((e) => (
+              <li key={e.dependency} className="rounded-lg border border-zinc-200 p-3 dark:border-zinc-800">
+                <div className="flex items-center gap-2">
+                  <VerdictBadge verdict={e.worst} size="sm" />
+                  <span className="break-all font-mono text-sm font-medium">{e.dependency}</span>
+                  <span className="ml-auto text-xs text-zinc-500 dark:text-zinc-400">
+                    {e.items.length} flagged
+                  </span>
+                </div>
+                <p className="mt-2 break-all font-mono text-xs text-zinc-600 dark:text-zinc-400">
+                  {e.items.map((i) => `${i.name}@${i.version ?? ""} (${i.verdict})`).join(", ")}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <ul className="mt-8 divide-y divide-zinc-200 rounded-lg border border-zinc-200 sm:hidden dark:divide-zinc-800 dark:border-zinc-800">
         {scan.items.map((item) => (
           <li key={`${item.name}@${item.version ?? ""}`} className="p-3">
@@ -82,6 +109,9 @@ async function ScanReport({ id }: { id: string }) {
               {item.dev && <span className="ml-2 rounded bg-zinc-100 px-1.5 py-0.5 font-sans text-xs text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">dev</span>}
             </p>
             <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{revealInvisible(item.reason)}</p>
+            {installChain(item) && (
+              <p className="mt-1 break-all font-mono text-xs text-zinc-500 dark:text-zinc-400">via {installChain(item)}</p>
+            )}
           </li>
         ))}
       </ul>
@@ -110,6 +140,9 @@ async function ScanReport({ id }: { id: string }) {
                     item.name
                   )}
                   {item.dev && <span className="ml-2 rounded bg-zinc-100 px-1.5 py-0.5 font-sans text-xs text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">dev</span>}
+                  {installChain(item) && (
+                    <span className="block font-sans text-xs text-zinc-500 dark:text-zinc-400">via {installChain(item)}</span>
+                  )}
                 </td>
                 <td className="px-4 py-2 text-right tabular-nums">{item.score ?? "–"}</td>
                 <td className="px-4 py-2 text-zinc-600 dark:text-zinc-400">
