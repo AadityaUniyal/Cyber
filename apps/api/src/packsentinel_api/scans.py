@@ -105,6 +105,8 @@ class ScanItemOut(BaseModel):
     findings: list[TopFinding]
     introduced_by: list[str] = []
     path: list[str] = []
+    sha512: str | None = None  # hex digest of the tarball PackSentinel downloaded and verified
+    advisories: list[str] = []  # malicious-package advisories (OSV MAL-) for this version
 
 
 class ScanOut(BaseModel):
@@ -308,6 +310,8 @@ def _item_out(
         findings=top,
         introduced_by=item.introduced_by,
         path=item.dep_path,
+        sha512=pv.sha512,
+        advisories=list(advisories),
     )
 
 

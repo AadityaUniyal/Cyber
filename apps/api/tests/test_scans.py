@@ -171,6 +171,8 @@ def test_unverifiable_entries_are_reported(client: TestClient) -> None:
         "findings": [],
         "introduced_by": [],
         "path": [],
+        "sha512": None,
+        "advisories": [],
     }
 
 
