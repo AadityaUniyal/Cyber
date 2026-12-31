@@ -55,7 +55,9 @@ TECHNIQUES = {
         Technique("T1543.002", "Create or Modify System Process: Systemd Service", "Persistence"),
         Technique("T1027", "Obfuscated Files or Information", "Defense Evasion"),
         Technique("T1140", "Deobfuscate/Decode Files or Information", "Defense Evasion"),
-        Technique("T1036.005", "Masquerading: Match Legitimate Name or Location", "Defense Evasion"),
+        Technique(
+            "T1036.005", "Masquerading: Match Legitimate Name or Location", "Defense Evasion"
+        ),
         Technique("T1552", "Unsecured Credentials", "Credential Access"),
         Technique("T1552.001", "Unsecured Credentials: Credentials In Files", "Credential Access"),
         Technique("T1552.004", "Unsecured Credentials: Private Keys", "Credential Access"),
