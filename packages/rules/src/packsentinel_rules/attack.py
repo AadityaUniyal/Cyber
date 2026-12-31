@@ -55,6 +55,7 @@ TECHNIQUES = {
         Technique("T1543.002", "Create or Modify System Process: Systemd Service", "Persistence"),
         Technique("T1027", "Obfuscated Files or Information", "Defense Evasion"),
         Technique("T1140", "Deobfuscate/Decode Files or Information", "Defense Evasion"),
+        Technique("T1036", "Masquerading", "Defense Evasion"),
         Technique(
             "T1036.005", "Masquerading: Match Legitimate Name or Location", "Defense Evasion"
         ),
@@ -91,6 +92,8 @@ RULE_TECHNIQUES: dict[str, tuple[str, ...]] = {
     "meta.new_package": (),
     "meta.no_repository": (),
     "meta.provenance_dropped": ("T1195.001",),
+    "meta.provenance_invalid": ("T1195.001",),
+    "meta.provenance_repo_mismatch": ("T1036", "T1195.001"),
     "meta.typosquat": ("T1036.005", "T1195.001"),
     "meta.version_jump": ("T1195.001",),
     # Diff against the previous release

@@ -24,6 +24,8 @@ class VersionFacts:
     package_created_at: datetime | None = None
     maintainers: tuple[str, ...] = ()
     has_provenance: bool | None = None
+    provenance_status: str | None = None  # verified / invalid / unavailable (worker)
+    provenance_repo: str | None = None  # source repository named by the signing certificate
     unpacked_bytes: int | None = None
 
 

@@ -2,6 +2,7 @@ from datetime import timedelta
 
 from packsentinel_rules import evaluate
 from packsentinel_rules.engine import Finding
+from packsentinel_rules.meta_rules import repo_key
 from packsentinel_rules.testing import DAY0, snap
 
 
@@ -46,6 +47,46 @@ def test_provenance_dropped() -> None:
     assert "meta.provenance_dropped" not in ids(evaluate(snap("1.0.1", has_provenance=True), prev))
     unknown = snap("1.0.1", has_provenance=None)  # registry did not say: no signal
     assert "meta.provenance_dropped" not in ids(evaluate(unknown, prev))
+
+
+def test_invalid_provenance() -> None:
+    assert "meta.provenance_invalid" in ids(evaluate(snap(provenance_status="invalid"), None))
+    for status in ("verified", "unavailable", None):  # unavailable means "not checked"
+        assert "meta.provenance_invalid" not in ids(evaluate(snap(provenance_status=status), None))
+
+
+def test_provenance_built_from_another_repository() -> None:
+    def verified(repo: str) -> list[Finding]:
+        return evaluate(snap(provenance_status="verified", provenance_repo=repo), None)
+
+    # package.json in snap() says github:acme/demo-lib
+    assert "meta.provenance_repo_mismatch" not in ids(verified("https://github.com/acme/demo-lib"))
+    assert "meta.provenance_repo_mismatch" not in ids(verified("https://github.com/ACME/Demo-Lib"))
+    mismatch = [f for f in verified("https://github.com/evil/demo-lib")
+                if f.rule_id == "meta.provenance_repo_mismatch"]  # fmt: skip
+    assert mismatch[0].message == (
+        "built from github.com/evil/demo-lib, but package.json names github.com/acme/demo-lib"
+    )
+    unverified = snap(provenance_status="invalid", provenance_repo="https://github.com/evil/x")
+    assert "meta.provenance_repo_mismatch" not in ids(evaluate(unverified, None))
+
+
+def test_repository_references_normalize() -> None:
+    same = [
+        "acme/lib",
+        "github:ACME/lib",
+        "git+https://github.com/acme/lib.git",
+        "git@github.com:acme/lib.git",
+        "git+ssh://git@github.com/acme/lib.git",
+        "https://github.com/acme/lib/tree/main/packages/core",
+        {"type": "git", "url": "git://github.com/acme/lib.git", "directory": "packages/core"},
+    ]
+    assert {repo_key(v) for v in same} == {"github.com/acme/lib"}
+    assert repo_key("https://gitlab.com/group/sub/proj/-/tree/main") == "gitlab.com/group/sub/proj"
+    assert repo_key("gitlab:group/proj") == "gitlab.com/group/proj"
+    assert repo_key("") is None
+    assert repo_key("not a url") is None
+    assert repo_key({"type": "git"}) is None
 
 
 def test_version_jump_and_dependency_confusion() -> None:

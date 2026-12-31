@@ -1,5 +1,6 @@
 """Metadata signals (docs/07-detection-engine.md, "Metadata signals")."""
 
+import re
 from collections.abc import Iterator
 from datetime import timedelta
 
@@ -100,6 +101,77 @@ def provenance_dropped(
         return
     if prev.facts.has_provenance and cur.facts.has_provenance is False:
         yield rule.finding(f"{prev.facts.version} had provenance; this version does not")
+
+
+@context_rule(
+    "meta.provenance_invalid",
+    Severity.HIGH,
+    30,
+    """
+    The version carries a provenance bundle, but it does not verify: the Sigstore
+    signature, certificate chain or transparency-log entry is wrong, it was not signed by a
+    CI workflow, or the signed digest is not the tarball the registry serves. Genuine npm
+    provenance always verifies, so this points to forged or swapped evidence.
+    """,
+)
+def provenance_invalid(
+    rule: ContextRule, cur: Snapshot, prev: Snapshot | None
+) -> Iterator[Finding]:
+    if cur.facts.provenance_status == "invalid":
+        yield rule.finding("the provenance bundle failed verification")
+
+
+def repo_key(value: object) -> str | None:
+    """Comparable form of a repository reference: "github.com/owner/repo", lower case.
+
+    Accepts package.json forms (``owner/repo``, ``github:owner/repo``, ``git+https://…``,
+    ``git@host:owner/repo.git``, an object with ``url``) and certificate URIs.
+    """
+    if isinstance(value, dict):
+        value = value.get("url")
+    if not isinstance(value, str) or not value.strip():
+        return None
+    text = value.strip().lower()
+    for prefix, host in (("github:", "github.com/"), ("gitlab:", "gitlab.com/")):
+        if text.startswith(prefix):
+            text = host + text[len(prefix) :]
+    text = re.sub(r"^git\+", "", text)
+    text = re.sub(r"^[a-z]+://", "", text)  # https://, git://, ssh://
+    text = re.sub(r"^[^@/]+@", "", text)  # git@
+    text = text.replace(":", "/", 1) if re.match(r"^[^/]+:[^/0-9]", text) else text
+    if re.fullmatch(r"[\w.-]+/[\w.-]+", text):  # npm shorthand means GitHub
+        text = "github.com/" + text
+    parts = [p for p in text.split("/") if p]
+    if "-" in parts:  # GitLab web paths: group/project/-/tree/main
+        parts = parts[: parts.index("-")]
+    if len(parts) < 3:
+        return None
+    path = parts[1:3] if parts[0] == "github.com" else parts[1:]
+    path[-1] = path[-1].removesuffix(".git")
+    return "/".join([parts[0], *path])
+
+
+@context_rule(
+    "meta.provenance_repo_mismatch",
+    Severity.HIGH,
+    20,
+    """
+    Verified provenance says the version was built from one repository while package.json
+    names another. Anyone can publish with provenance from a repository they control, so
+    a lookalike can borrow a popular project's repository link; the signing certificate
+    tells which repository actually built it.
+    """,
+)
+def provenance_repo_mismatch(
+    rule: ContextRule, cur: Snapshot, prev: Snapshot | None
+) -> Iterator[Finding]:
+    if cur.facts.provenance_status != "verified" or cur.contents is None:
+        return
+    built, claimed = repo_key(cur.facts.provenance_repo), repo_key(cur.manifest.get("repository"))
+    if built and claimed and built != claimed:
+        yield rule.finding(
+            f"built from {built}, but package.json names {claimed}", file_path="package.json"
+        )
 
 
 def _major(version: str) -> int | None:

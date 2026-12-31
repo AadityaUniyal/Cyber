@@ -88,6 +88,8 @@ def _facts(row: PackageVersion) -> VersionFacts:
         package_created_at=row.package.first_published_at,
         maintainers=tuple(row.maintainers or ()),
         has_provenance=row.has_provenance,
+        provenance_status=row.provenance_status,
+        provenance_repo=row.provenance_repo,
         unpacked_bytes=row.unpacked_bytes,
     )
 
