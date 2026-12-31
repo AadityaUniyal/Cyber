@@ -55,6 +55,16 @@ async function RuleList() {
                     </span>
                   </dt>
                   <dd className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{rule.description}</dd>
+                  {rule.attack.length > 0 && (
+                    <dd className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400">
+                      <span>ATT&amp;CK:</span>
+                      {rule.attack.map((t) => (
+                        <a key={t.id} href={t.url} target="_blank" rel="noopener noreferrer" title={`${t.tactic}: ${t.name}`} className="font-mono hover:underline">
+                          {t.id}
+                        </a>
+                      ))}
+                    </dd>
+                  )}
                 </div>
               ))}
           </dl>
