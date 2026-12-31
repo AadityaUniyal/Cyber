@@ -51,8 +51,8 @@ flowchart LR
 - **CI gate and dashboard:** lockfile scanning, per-project policy, overrides with an
   audit trail.
 - **Security engine:** findings mapped to MITRE ATT&CK as a kill chain, the dependency
-  blast radius of each flagged package, a hash-chained audit log, and CycloneDX SBOM
-  export ([details](docs/15-security-engine.md)).
+  blast radius of each flagged package, Sigstore verification of npm provenance, a
+  hash-chained audit log, and CycloneDX SBOM export ([details](docs/15-security-engine.md)).
 
 ## Architecture
 
@@ -172,7 +172,7 @@ plan and roadmap, plus the [architecture decision records](docs/adr/).
 | M7 | Dynamic sandbox ✅ |
 | M8 | Evaluation report 🟡 false positives measured ([report](eval/REPORT.md)); malware recall needs the isolated host |
 | M9 | Hardening ✅ API keys, scopes, audit log, rate limits, OSV malware alerts, CSP ([verification](docs/13-security-verification.md)); tagged v1.0.0 |
-| M10 | Security engine ✅ ATT&CK kill chain, blast radius, audit hash chain, SBOM ([details](docs/15-security-engine.md)); 🟡 Sigstore provenance verification blocked by library support |
+| M10 | Security engine ✅ ATT&CK kill chain, blast radius, audit hash chain, SBOM, Sigstore provenance verification ([details](docs/15-security-engine.md)) |
 
 ## Contributing and security
 

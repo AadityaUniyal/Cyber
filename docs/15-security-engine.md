@@ -70,14 +70,41 @@ There is no `dependencies` section: the scan keeps one shortest chain per packag
 every edge, and a partial graph would read as complete. The output is checked by unit
 tests, not yet against the official CycloneDX JSON schema.
 
-## Not shipped: Sigstore provenance verification
+## Sigstore provenance verification
 
-The goal was to verify npm provenance cryptographically instead of trusting the
-registry's "has provenance" flag: certificate chain to Fulcio, Rekor log entry, DSSE
-signature, a CI identity, and the signed SHA-512 equal to the downloaded tarball.
-Tested against real bundles (`sigstore@3.0.0`, `@sigstore/bundle@3.0.0`), no
-sigstore-python release could verify them: npm records its attestations as Rekor
-`intoto` v0.0.2 entries, which 3.6 rejects when loading the bundle and 4.0–4.6 reject
-at the time check. Shipping it would have marked every legitimate package with
-provenance as invalid, so the registry flag is still what `meta.provenance_dropped`
-uses.
+npm's `dist.attestations` field only says a provenance bundle exists. PackSentinel checks
+the evidence itself when it ingests a version that has one
+([`provenance.py`](../apps/worker/src/packsentinel_worker/provenance.py)):
+
+1. **Cryptography** in [`verify.mjs`](../apps/worker/provenance-js/verify.mjs) with
+   sigstore-js, the library the npm CLI uses: the certificate chains to Sigstore's Fulcio
+   CA, the signing event is in the Rekor transparency log, and the DSSE signature is
+   valid, against Sigstore's TUF-distributed trust root.
+2. **Identity:** the certificate's OIDC issuer is GitHub Actions or GitLab CI. A stolen
+   npm token used from a laptop cannot get such a certificate.
+3. **Binding:** the signed in-toto statement names this package and version
+   (`pkg:npm/...`) and its SHA-512 equals the tarball PackSentinel downloaded.
+4. **Source repository** comes from the certificate's Fulcio extension
+   (OID 1.3.6.1.4.1.57264.1.12), not from the statement the build writes itself.
+
+| Result | Meaning | Effect |
+|--------|---------|--------|
+| verified | all four checks pass | report shows the repository that built it |
+| invalid | evidence present but wrong | `meta.provenance_invalid` (+30) |
+| unavailable | could not check (Node, trust root or registry down) | no finding |
+
+`meta.provenance_repo_mismatch` (+20) fires when verified provenance names a different
+repository than `package.json`, after normalizing the usual forms (`owner/repo`,
+`github:`, `git+https://…​.git`, `git@host:…`). Anyone can publish with provenance from
+a repository they control, so this catches a lookalike borrowing a popular project's
+repository link. Verified provenance earns no score reduction for the same reason.
+
+Why Node: sigstore-python (3.6 and 4.0–4.6, tested) rejects the Rekor `intoto` v0.0.2
+entries npm writes for older releases. sigstore-js verifies both those and newer `dsse`
+entries. The verifier's ten npm packages are pinned by `package-lock.json`, installed
+with `npm ci --ignore-scripts`, and watched by Dependabot. The image grows by the Node
+binary and these packages.
+
+Checked: the real `sigstore@3.0.0` bundle verifies end to end (also inside the Docker
+image as the non-root user), while a one-bit change to its signature, a different
+tarball digest, another version or a non-CI issuer each come back invalid.
