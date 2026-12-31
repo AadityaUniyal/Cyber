@@ -25,6 +25,7 @@ from packsentinel_core.packages import PackageRef, SemVer
 USER_AGENT = "PackSentinel/0.1 (+https://github.com/AadityaUniyal/Cyber)"
 MAX_PACKUMENT_BYTES = 64 * 1024 * 1024  # very popular packages have multi-MB metadata
 MAX_TARBALL_BYTES = 200 * 1024 * 1024
+MAX_ATTESTATION_BYTES = 1024 * 1024  # two Sigstore bundles are a few kB
 _CHUNK = 64 * 1024
 
 
@@ -148,6 +149,21 @@ class NpmRegistry:
                 raise RegistryError("bad_metadata", "invalid JSON") from exc
         if not isinstance(data, dict):
             raise RegistryError("bad_metadata", "not an object")
+        return data
+
+    def get_attestations(self, ref: PackageRef) -> dict[str, Any]:
+        """npm's attestation bundles for a version (SLSA provenance, publish attestation)."""
+        escaped = ref.name.replace("/", "%2f")  # npm's escaped form of a scoped name
+        url = f"{self.base_url}/-/npm/v1/attestations/{escaped}@{ref.version}"
+        with tempfile.SpooledTemporaryFile(max_size=MAX_ATTESTATION_BYTES) as buf:
+            self._stream_limited(url, MAX_ATTESTATION_BYTES, buf)
+            buf.seek(0)
+            try:
+                data = json.load(buf)
+            except ValueError as exc:
+                raise RegistryError("bad_metadata", "invalid attestation JSON") from exc
+        if not isinstance(data, dict):
+            raise RegistryError("bad_metadata", "attestations: not an object")
         return data
 
     def get_version(self, ref: PackageRef) -> NpmVersionMetadata:

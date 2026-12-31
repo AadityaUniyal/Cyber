@@ -153,6 +153,22 @@ def test_scoped_names_use_encoded_path() -> None:
     assert seen == ["/@types%2Fnode"]
 
 
+def test_attestations_are_fetched_from_the_registry_with_an_escaped_name() -> None:
+    seen: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request.url.raw_path.decode())
+        return httpx.Response(200, json={"attestations": []})
+
+    doc = registry(handler).get_attestations(PackageRef.parse("npm:@sigstore/bundle@3.0.0"))
+    assert doc == {"attestations": []}
+    assert seen == ["/-/npm/v1/attestations/@sigstore%2fbundle@3.0.0"]
+    with pytest.raises(RegistryError):
+        registry(lambda r: httpx.Response(200, json=[1])).get_attestations(
+            PackageRef.parse("npm:a@1.0.0")
+        )
+
+
 @pytest.mark.parametrize(
     ("version", "versions", "expected"),
     [
