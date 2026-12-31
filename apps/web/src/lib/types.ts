@@ -133,6 +133,8 @@ export interface ScanItem {
   reason: string;
   score: number | null;
   findings: { rule_id: string; severity: Severity; message: string }[];
+  introduced_by: string[];
+  path: string[];
 }
 
 export interface Scan extends ScanSummary {
