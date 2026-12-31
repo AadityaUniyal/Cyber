@@ -16,6 +16,7 @@ from packsentinel_core.db import Base, IngestStatus, Package, PackageVersion
 from packsentinel_core.packages import PackageRef
 from packsentinel_worker.ingest import RetryableIngestError, ingest_package_version
 from packsentinel_worker.npm_registry import NpmRegistry
+from packsentinel_worker.provenance import ProvenanceResult
 from packsentinel_worker.storage import InMemoryArtifactStore
 
 REF = PackageRef.parse("npm:demo@1.1.0")
@@ -43,9 +44,17 @@ def sri(data: bytes) -> str:
 class FakeRegistry:
     """Serves one package over httpx.MockTransport; counts requests."""
 
-    def __init__(self, tarball: bytes, integrity: str | None = None, status: int = 200) -> None:
+    def __init__(
+        self,
+        tarball: bytes,
+        integrity: str | None = None,
+        status: int = 200,
+        attestations: dict[str, Any] | None = None,
+        attestation_status: int = 200,
+    ) -> None:
         self.tarball, self.status, self.requests = tarball, status, 0
         self.integrity = integrity or sri(tarball)
+        self.attestations, self.attestation_status = attestations, attestation_status
 
     def handler(self, request: httpx.Request) -> httpx.Response:
         self.requests += 1
@@ -57,12 +66,22 @@ class FakeRegistry:
                     "1.0.0": {},
                     "1.1.0": {
                         "maintainers": [{"name": "alice"}],
-                        "dist": {"tarball": TARBALL_URL, "integrity": self.integrity},
+                        "dist": {
+                            "tarball": TARBALL_URL,
+                            "integrity": self.integrity,
+                            **({"attestations": {"url": "x"}} if self.attestations else {}),
+                        },
                     },
                 },
                 "time": {"created": "2020-01-01T00:00:00Z", "1.1.0": "2024-05-01T00:00:00Z"},
             }
             return httpx.Response(200, content=json.dumps(doc).encode())
+        if request.url.path.startswith("/-/npm/v1/attestations/"):
+            if request.url.path != "/-/npm/v1/attestations/demo@1.1.0":
+                return httpx.Response(404)
+            if self.attestation_status != 200:
+                return httpx.Response(self.attestation_status)
+            return httpx.Response(200, json=self.attestations)
         return httpx.Response(200, content=self.tarball)
 
     def client(self) -> NpmRegistry:
@@ -163,3 +182,35 @@ def test_unknown_package_is_a_permanent_error(session: Session) -> None:
     )
     assert version.ingest_status is IngestStatus.ERROR
     assert version.ingest_error == "not_found"
+
+
+def test_provenance_is_verified_against_the_downloaded_tarball(session: Session) -> None:
+    calls: list[tuple[Any, ...]] = []
+
+    def verify(attestations: dict[str, Any], ref: Any, sha512: str) -> ProvenanceResult:
+        calls.append((attestations, ref, sha512))
+        return ProvenanceResult("verified", "https://github.com/acme/demo", "ok")
+
+    bundle = {"attestations": [{"predicateType": "x"}]}
+    version = run(session, FakeRegistry(GOOD, attestations=bundle), InMemoryArtifactStore(),
+                  verify=verify)  # fmt: skip
+    assert calls == [(bundle, REF, hashlib.sha512(GOOD).hexdigest())]
+    assert (version.provenance_status, version.provenance_repo) == (
+        "verified",
+        "https://github.com/acme/demo",
+    )
+
+
+def test_no_provenance_means_nothing_to_verify(session: Session) -> None:
+    def verify(*_: Any) -> ProvenanceResult:
+        raise AssertionError("not called without provenance")
+
+    version = run(session, FakeRegistry(GOOD), InMemoryArtifactStore(), verify=verify)
+    assert version.provenance_status is None
+
+
+def test_unreachable_attestations_do_not_fail_the_ingest(session: Session) -> None:
+    fake = FakeRegistry(GOOD, attestations={"attestations": []}, attestation_status=503)
+    version = run(session, fake, InMemoryArtifactStore())
+    assert version.ingest_status is IngestStatus.FETCHED
+    assert version.provenance_status == "unavailable"

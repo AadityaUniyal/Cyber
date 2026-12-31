@@ -7,8 +7,10 @@ which matters because Celery may deliver a task more than once (ADR 0003).
 
 import logging
 import tempfile
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import httpx
 from sqlalchemy import select
@@ -18,7 +20,8 @@ from sqlalchemy.orm import Session
 from packsentinel_core.db import IngestStatus, Package, PackageVersion
 from packsentinel_core.packages import PackageRef
 from packsentinel_worker.archive import UnsafeArchiveError, safe_extract_tgz
-from packsentinel_worker.npm_registry import NpmRegistry, RegistryError
+from packsentinel_worker.npm_registry import NpmRegistry, NpmVersionMetadata, RegistryError
+from packsentinel_worker.provenance import ProvenanceResult, verify_provenance
 from packsentinel_worker.storage import ArtifactStore, artifact_key
 
 log = logging.getLogger(__name__)
@@ -60,6 +63,22 @@ def get_or_create_version(session: Session, ref: PackageRef) -> PackageVersion:
         return session.scalars(query).one()
 
 
+Verify = Callable[[dict[str, Any], PackageRef, str], ProvenanceResult]
+
+
+def _check_provenance(
+    registry: NpmRegistry, meta: NpmVersionMetadata, ref: PackageRef, sha512: str, verify: Verify
+) -> ProvenanceResult | None:
+    """Verify the version's provenance bundle, if it has one. Never fails the ingest."""
+    if not meta.has_provenance:
+        return None
+    try:
+        attestations = registry.get_attestations(ref)
+    except (RegistryError, httpx.TransportError) as exc:
+        return ProvenanceResult("unavailable", detail=f"attestations: {str(exc)[:160]}")
+    return verify(attestations, ref, sha512)
+
+
 def _mark_error(version: PackageVersion, reason: str, detail: str) -> None:
     version.ingest_status = IngestStatus.ERROR
     version.ingest_error = reason[:64]
@@ -73,6 +92,7 @@ def ingest_package_version(
     registry: NpmRegistry,
     store: ArtifactStore,
     final_attempt: bool = True,
+    verify: Verify = verify_provenance,
 ) -> PackageVersion:
     version = get_or_create_version(session, ref)
     if (
@@ -109,6 +129,12 @@ def ingest_package_version(
         version.published_at = meta.published_at
         version.maintainers = meta.maintainers
         version.has_provenance = meta.has_provenance
+        checked = _check_provenance(registry, meta, ref, downloaded.sha512_hex, verify)
+        version.provenance_status = checked.status if checked else None
+        version.provenance_repo = (
+            checked.source_repo[:300] if checked and checked.source_repo else None
+        )
+        version.provenance_detail = checked.detail[:300] if checked else None
         version.has_install_script = meta.has_install_script
         version.previous_version = meta.previous_version
         version.file_count = len(unpacked.files)
