@@ -22,6 +22,12 @@ jobs:
         with:
           enable-cache: true
       - run: uv sync --frozen
+      # The provenance tests verify a real npm bundle with sigstore-js end to end.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: apps/worker/provenance-js
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy packages apps eval
