@@ -216,6 +216,9 @@ class ScanItem(Base):
     )
     integrity: Mapped[str | None] = mapped_column(String(400))  # as written in the lockfile
     dev: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Blast radius, as the lockfile's dependency graph gives it (see lockfile.LockedPackage).
+    introduced_by: Mapped[list[str]] = mapped_column(JSON, default=list, server_default="[]")
+    dep_path: Mapped[list[str]] = mapped_column(JSON, default=list, server_default="[]")
 
     scan: Mapped[Scan] = relationship(back_populates="items")
     package_version: Mapped[PackageVersion] = relationship()
