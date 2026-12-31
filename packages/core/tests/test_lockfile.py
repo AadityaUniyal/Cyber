@@ -103,3 +103,39 @@ def test_invalid_names_are_unverifiable() -> None:
 def test_rejects_non_lockfiles(text: str) -> None:
     with pytest.raises(LockfileError):
         parse_lockfile(text)
+
+
+def test_blast_radius_follows_node_resolution() -> None:
+    def pkg(version: str, deps: tuple[str, ...] = (), dev: bool = False) -> dict[str, object]:
+        return {"version": version, "dependencies": dict.fromkeys(deps, "*"), "dev": dev}
+
+    lock = parse_lockfile(
+        json.dumps(
+            {
+                "lockfileVersion": 3,
+                "packages": {
+                    "": {"dependencies": {"a": "*", "e": "*"}, "devDependencies": {"d": "*"}},
+                    "node_modules/a": pkg("1.0.0", ("b",)),
+                    "node_modules/b": pkg("1.0.0", ("c", "a")),  # a <-> b cycle
+                    "node_modules/c": pkg("1.0.0"),
+                    "node_modules/d": pkg("1.0.0", ("b",), dev=True),
+                    "node_modules/e": pkg("1.0.0", ("c",)),
+                    "node_modules/e/node_modules/c": pkg("2.0.0"),  # e gets its own c
+                },
+            }
+        )
+    )
+    radius = {(p.ref.name, p.ref.version): (p.introduced_by, p.path) for p in lock.packages}
+    assert radius[("a", "1.0.0")] == (("a", "d"), ("a",))
+    assert radius[("b", "1.0.0")] == (("a", "d"), ("a", "b"))
+    assert radius[("c", "1.0.0")] == (("a", "d"), ("a", "b", "c"))
+    assert radius[("c", "2.0.0")] == (("e",), ("e", "c"))
+    assert radius[("d", "1.0.0")] == (("d",), ("d",))
+
+
+def test_blast_radius_is_empty_without_a_dependency_graph() -> None:
+    lock = parse_lockfile(
+        json.dumps({"lockfileVersion": 1, "dependencies": {"a": {"version": "1.0.0"}}})
+    )
+    assert lock.packages[0].introduced_by == ()
+    assert lock.packages[0].path == ()
