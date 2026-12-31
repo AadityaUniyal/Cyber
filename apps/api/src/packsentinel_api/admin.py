@@ -6,13 +6,15 @@
     packsentinel-admin revoke-key psk_AbCdEfGh
     packsentinel-admin ensure-key --org demo --name dashboard --scopes package:read \
         --seed-env PACKSENTINEL_DEMO_KEY_SEED
+    packsentinel-admin verify-audit
 
 ensure-key is for automated deployments: it registers the key derived from a secret seed
 in an environment variable (never a command-line argument, which other processes can
 read), creating the organization if needed, and does nothing if the key already exists.
 
 A new key is printed once and never stored; only its hash is. Every change is written to
-the audit log with the actor ``admin-cli``.
+the audit log with the actor ``admin-cli``. verify-audit checks the log's hash chain, exits
+1 if an entry was edited, deleted or reordered, and prints the head to record elsewhere.
 """
 
 import argparse
@@ -32,7 +34,7 @@ from packsentinel_core.apikeys import (
     parse_scopes,
 )
 from packsentinel_core.config import get_settings
-from packsentinel_core.db import ApiKey, AuditLog, Organization
+from packsentinel_core.db import ApiKey, AuditLog, Organization, verify_chain
 from packsentinel_core.db.session import make_session_factory
 
 ACTOR = "admin-cli"
@@ -172,6 +174,7 @@ def run(argv: Sequence[str], sessions: sessionmaker[Session]) -> int:
     e.add_argument("--name", required=True)
     e.add_argument("--scopes", required=True)
     e.add_argument("--seed-env", required=True, help="environment variable holding the seed")
+    sub.add_parser("verify-audit", help="check the audit log's hash chain")
     args = parser.parse_args(argv)
 
     with sessions() as session:
@@ -199,6 +202,19 @@ def run(argv: Sequence[str], sessions: sessionmaker[Session]) -> int:
                 scopes = [s.strip() for s in args.scopes.split(",") if s.strip()]
                 row, created = ensure_key(session, args.org, args.name, scopes, key)
                 print(f"{'registered' if created else 'already registered'}: {row.prefix}")
+            elif args.command == "verify-audit":
+                report = verify_chain(session.scalars(select(AuditLog)))
+                if not report.intact:
+                    raise AdminError(
+                        f"audit chain broken at entry {report.broken_at}: an entry was "
+                        "edited, deleted or reordered"
+                    )
+                print(
+                    f"audit chain intact: {report.entries} entries"
+                    + (f", {report.legacy} older unchained" if report.legacy else "")
+                )
+                if report.head_seq is not None:
+                    print(f"head: {report.head_seq} {report.head_hash}")
             else:
                 print(f"revoked {revoke_key(session, args.prefix).prefix}")
         except AdminError as exc:

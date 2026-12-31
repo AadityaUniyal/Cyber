@@ -112,3 +112,22 @@ def test_ensure_key_refuses_a_missing_or_short_seed(
     assert admin.run(argv, sessions) == 1
     monkeypatch.delenv("DEMO_SEED")
     assert admin.run(argv, sessions) == 1
+
+
+def test_verify_audit_reports_the_head_and_detects_tampering(
+    sessions: sessionmaker[Session], capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert admin.run(["create-org", "acme"], sessions) == 0
+    assert admin.run(["create-org", "beta"], sessions) == 0
+    capsys.readouterr()
+    assert admin.run(["verify-audit"], sessions) == 0
+    out = capsys.readouterr().out
+    assert "audit chain intact: 2 entries" in out
+    assert out.splitlines()[-1].startswith("head: 2 ")
+
+    with sessions() as session:
+        entry = session.scalars(select(AuditLog).where(AuditLog.seq == 1)).one()
+        entry.target = "forged"
+        session.commit()
+    assert admin.run(["verify-audit"], sessions) == 1
+    assert "broken at entry 1" in capsys.readouterr().err
