@@ -50,6 +50,10 @@ async function ScanReport({ id }: { id: string }) {
       <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
         {formatDate(scan.created_at)} · from {scan.source}
         {scan.commit_sha && <> · commit <span className="font-mono">{scan.commit_sha.slice(0, 12)}</span></>}
+        {" · "}
+        <a href={`/scans/${id}/sbom`} download className="underline">
+          Download SBOM (CycloneDX)
+        </a>
       </p>
 
       <dl className="mt-6 grid grid-cols-3 gap-2 sm:grid-cols-5 sm:gap-3">
