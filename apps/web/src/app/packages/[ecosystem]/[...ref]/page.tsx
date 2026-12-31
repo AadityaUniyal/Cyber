@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { AttackChain } from "@/components/attack-chain";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { ScoreBreakdown } from "@/components/breakdown";
 import { DiffView } from "@/components/diff-view";
@@ -178,6 +179,14 @@ async function Report({
                 </p>
               )}
             </div>
+          </section>
+
+          <section className="mt-12" aria-labelledby="attack-heading">
+            <h2 id="attack-heading" className="text-lg font-semibold">Attack chain</h2>
+            <p className="mt-1 mb-4 text-sm text-zinc-500 dark:text-zinc-400">
+              MITRE ATT&amp;CK techniques the findings are evidence of, in kill-chain order.
+            </p>
+            <AttackChain findings={analysis.findings} rules={rules} />
           </section>
 
           <section className="mt-12" aria-labelledby="findings-heading">
