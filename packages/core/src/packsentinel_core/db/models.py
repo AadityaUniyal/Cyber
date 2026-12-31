@@ -92,6 +92,11 @@ class PackageVersion(Base):
     published_at: Mapped[datetime | None]
     maintainers: Mapped[list[str]] = mapped_column(default=list)
     has_provenance: Mapped[bool | None]
+    # Result of verifying the provenance bundle (worker/provenance.py): verified, invalid
+    # or unavailable; null when there was nothing to verify.
+    provenance_status: Mapped[str | None] = mapped_column(String(16))
+    provenance_repo: Mapped[str | None] = mapped_column(String(300))  # from the certificate
+    provenance_detail: Mapped[str | None] = mapped_column(String(300))
     has_install_script: Mapped[bool | None]
     previous_version: Mapped[str | None] = mapped_column(String(256))
     file_count: Mapped[int | None]
