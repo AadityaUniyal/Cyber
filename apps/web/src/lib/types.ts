@@ -72,6 +72,8 @@ export interface PackageVersion {
   published_at: string | null;
   maintainers: string[];
   has_provenance: boolean | null;
+  provenance_status: "verified" | "invalid" | "unavailable" | null;
+  provenance_repo: string | null;
   has_install_script: boolean | null;
   previous_version: string | null;
   file_count: number | null;

@@ -211,7 +211,7 @@ function Facts({ data }: { data: PackageVersion }) {
     ["Size", `${formatBytes(data.size_bytes)} packed, ${formatBytes(data.unpacked_bytes)} unpacked`],
     ["Files", data.file_count?.toString() ?? "unknown"],
     ["Install script", data.has_install_script ? "yes" : "no"],
-    ["Provenance", data.has_provenance == null ? "unknown" : data.has_provenance ? "yes" : "no"],
+    ["Provenance", provenanceText(data)],
     ["Maintainers", data.maintainers.join(", ") || "unknown"],
     ["Previous release", data.previous_version ?? "none"],
   ];
@@ -254,4 +254,19 @@ function SandboxStatus({ analysis }: { analysis: Analysis }) {
       </p>
     </section>
   );
+}
+
+function provenanceText(data: PackageVersion): string {
+  if (data.has_provenance == null) return "unknown";
+  if (!data.has_provenance) return "no";
+  switch (data.provenance_status) {
+    case "verified":
+      return `verified (Sigstore), built from ${data.provenance_repo ?? "an unnamed repository"}`;
+    case "invalid":
+      return "present but failed verification";
+    case "unavailable":
+      return "present, could not be verified";
+    default:
+      return "yes (not verified)";
+  }
 }
