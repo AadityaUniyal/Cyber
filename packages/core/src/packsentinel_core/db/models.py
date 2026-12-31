@@ -1,7 +1,7 @@
 """Global package data (docs/08-data-model.md). Shared by every organization."""
 
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
 
@@ -256,7 +256,11 @@ class ApiKey(Base):
 
 
 class AuditLog(Base):
-    """Append-only record of security-relevant actions. Never updated or deleted by code."""
+    """Append-only record of security-relevant actions. Never updated or deleted by code.
+
+    Entries form a hash chain (see db/audit_chain.py): each stores the hash of the entry
+    before it, so editing, deleting or reordering a past entry is detectable.
+    """
 
     __tablename__ = "audit_log"
 
@@ -268,7 +272,14 @@ class AuditLog(Base):
     action: Mapped[str] = mapped_column(String(64))  # e.g. "api_key.create", "scan.create"
     target: Mapped[str | None] = mapped_column(String(300))
     details: Mapped[dict[str, Any]] = mapped_column(default=dict)
-    created_at: Mapped[datetime] = mapped_column(server_default=func.now(), index=True)
+    # Set in Python, not by the database, because the time is part of the hashed content.
+    created_at: Mapped[datetime] = mapped_column(
+        default=lambda: datetime.now(UTC), server_default=func.now(), index=True
+    )
+    # Null only for entries written before the chain existed.
+    seq: Mapped[int | None] = mapped_column(BigInteger, unique=True)
+    prev_hash: Mapped[str | None] = mapped_column(String(64))
+    entry_hash: Mapped[str | None] = mapped_column(String(64))
 
 
 class Advisory(Base):

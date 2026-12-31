@@ -1,5 +1,6 @@
 """Database models and session helpers shared by the API and workers."""
 
+from packsentinel_core.db.audit_chain import ChainReport, verify_chain
 from packsentinel_core.db.models import (
     Advisory,
     Analysis,
@@ -23,6 +24,7 @@ __all__ = [
     "ApiKey",
     "AuditLog",
     "Base",
+    "ChainReport",
     "Finding",
     "IngestStatus",
     "Organization",
@@ -30,4 +32,5 @@ __all__ = [
     "PackageVersion",
     "Scan",
     "ScanItem",
+    "verify_chain",
 ]
