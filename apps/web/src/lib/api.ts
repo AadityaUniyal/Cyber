@@ -89,6 +89,10 @@ export function getScan(id: string): Promise<ApiResult<Scan>> {
   return call<Scan>(`/api/v1/scans/${encodeURIComponent(id)}`);
 }
 
+export function getScanSbom(id: string): Promise<ApiResult<Record<string, unknown>>> {
+  return call(`/api/v1/scans/${encodeURIComponent(id)}/sbom`);
+}
+
 export function getAlerts(limit = 50): Promise<ApiResult<Alert[]>> {
   return call<Alert[]>(`/api/v1/alerts?limit=${limit}`);
 }
