@@ -19,6 +19,15 @@ def test_rules_lists_every_family(client: TestClient) -> None:
     assert families >= {"static", "meta", "diff"}
     established = next(r for r in body["rules"] if r["id"] == "meta.established_package")
     assert established["weight"] < 0
+    assert established["attack"] == []
+    exfil = next(r for r in body["rules"] if r["id"] == "dyn.honeytoken_exfil")
+    assert [t["id"] for t in exfil["attack"]] == ["T1552.001", "T1041"]
+    assert exfil["attack"][1] == {
+        "id": "T1041",
+        "name": "Exfiltration Over C2 Channel",
+        "tactic": "Exfiltration",
+        "url": "https://attack.mitre.org/techniques/T1041/",
+    }
 
 
 def add_analysis(

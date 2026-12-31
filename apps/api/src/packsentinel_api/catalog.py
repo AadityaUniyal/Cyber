@@ -15,9 +15,17 @@ from packsentinel_api.packages import current_ruleset_hash
 from packsentinel_core.db import Analysis, AnalysisStatus, PackageVersion
 from packsentinel_core.domain import Ecosystem, Severity, SignalFamily, Verdict
 from packsentinel_rules import ANALYZER_VERSION, load_ruleset
+from packsentinel_rules.attack import techniques_for
 from packsentinel_rules.catalog import rule_catalog
 
 router = APIRouter(prefix="/api/v1", tags=["catalog"])
+
+
+class TechniqueOut(BaseModel):
+    id: str
+    name: str
+    tactic: str
+    url: str
 
 
 class RuleOut(BaseModel):
@@ -26,6 +34,7 @@ class RuleOut(BaseModel):
     severity: Severity
     weight: int
     description: str
+    attack: list[TechniqueOut]
 
 
 class RulesetOut(BaseModel):
@@ -47,6 +56,10 @@ def _ruleset_out() -> RulesetOut:
                 severity=r.severity,
                 weight=r.weight,
                 description=r.description,
+                attack=[
+                    TechniqueOut(id=t.id, name=t.name, tactic=t.tactic, url=t.url)
+                    for t in techniques_for(r.id)
+                ],
             )
             for r in rule_catalog(ruleset)
         ],
