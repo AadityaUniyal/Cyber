@@ -126,6 +126,8 @@ class PackageVersionOut(BaseModel):
     published_at: datetime | None
     maintainers: list[str]
     has_provenance: bool | None
+    provenance_status: str | None  # verified / invalid / unavailable; null: none to verify
+    provenance_repo: str | None  # source repository named by the signing certificate
     has_install_script: bool | None
     previous_version: str | None
     file_count: int | None
@@ -157,6 +159,8 @@ class PackageVersionOut(BaseModel):
             published_at=row.published_at,
             maintainers=row.maintainers,
             has_provenance=row.has_provenance,
+            provenance_status=row.provenance_status,
+            provenance_repo=row.provenance_repo,
             has_install_script=row.has_install_script,
             previous_version=row.previous_version,
             file_count=row.file_count,
