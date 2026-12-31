@@ -82,12 +82,20 @@ export interface PackageVersion {
   advisories: Advisory[];
 }
 
+export interface Technique {
+  id: string;
+  name: string;
+  tactic: string;
+  url: string;
+}
+
 export interface Rule {
   id: string;
   family: Family;
   severity: Severity;
   weight: number;
   description: string;
+  attack: Technique[];
 }
 
 export interface Ruleset {
