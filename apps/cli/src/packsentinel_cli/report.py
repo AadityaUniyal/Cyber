@@ -61,6 +61,12 @@ def report_url(web_url: str, item: dict[str, Any]) -> str | None:
     return f"{web_url.rstrip('/')}/packages/npm/{name}/{quote(item['version'], safe='')}"
 
 
+def _via(item: dict[str, Any]) -> str:
+    """The dependency chain that installs a transitive package; empty for direct ones."""
+    path = item.get("path") or []
+    return " > ".join(path) if len(path) > 1 else ""
+
+
 def render_json(scan: dict[str, Any]) -> str:
     return json.dumps(scan, indent=2, sort_keys=True)
 
@@ -76,6 +82,8 @@ def render_text(scan: dict[str, Any]) -> list[tuple[str, str | None]]:
         dev = " (dev)" if item.get("dev") else ""
         lines.append((f"  [{item['verdict']:<7}] {_ref(item)}{dev}", COLOUR[item["verdict"]]))
         lines.append((f"            {clean(item['reason'])}", None))
+        if via := _via(item):
+            lines.append((f"            via {clean(via)}", None))
         for f in item.get("findings", []):
             lines.append((f"            - {clean(f['rule_id'])}: {clean(f['message'])}", None))
     return lines
@@ -98,6 +106,8 @@ def render_markdown(scan: dict[str, Any], web_url: str = "") -> str:
             name = f"`{code}`" + (" (dev)" if item.get("dev") else "")
             if url := report_url(web_url, item):
                 name = f"[{name}]({url})"
+            if via := _via(item):
+                name += f"<br><sub>via {md_escape(via)}</sub>"
             findings = item.get("findings") or []
             top = (
                 md_escape(f"{findings[0]['rule_id']}: {findings[0]['message']}") if findings else ""

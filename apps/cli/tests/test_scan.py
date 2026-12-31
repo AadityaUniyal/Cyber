@@ -82,6 +82,7 @@ def test_scan_sends_lockfile_and_polls_until_done(
     assert (method, url) == ("POST", "http://api.t/api/v1/scans")
     assert body["commit_sha"] == "abc1234"
     assert [p["name"] for p in body["packages"]] == ["devtool", "good"]
+    assert body["packages"][1]["introduced_by"] == [] and body["packages"][1]["path"] == []
     assert body["unverifiable"][0]["reason"] == "resolved from git.example.com"
     assert calls[1][:2] == ("GET", f"http://api.t/api/v1/scans/{SCAN_ID}")
     assert "BLOCK" in result.stdout
@@ -153,6 +154,21 @@ def test_markdown_comment_lists_flagged_packages() -> None:
     assert "[`@evil/pkg@1.0.0`](https://ps.example/packages/npm/@evil/pkg/1.0.0)" in text
     assert "static.install\\_script\\_network: install script downloads code" in text
     assert "fine@" not in text  # allowed packages stay out of the table
+
+
+def test_reports_show_the_chain_that_installs_a_transitive_package(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    flagged = item("qs", "warn", path=["express", "body-parser", "qs"])
+    direct = item("lodash", "warn", path=["lodash"])
+    scan = scan_body("warn", [flagged, direct])
+    text = render_markdown(scan)
+    via = md_escape("express > body-parser > qs")
+    assert f"`qs@1.0.0`<br><sub>via {via}</sub>" in text
+    assert "via lodash" not in text
+    mock_api(monkeypatch, [scan])
+    result = runner.invoke(app, ["scan", str(write_lock(tmp_path)), "--api-url", "http://api.t"])
+    assert "via express > body-parser > qs" in result.stdout
 
 
 def test_markdown_escapes_untrusted_text() -> None:

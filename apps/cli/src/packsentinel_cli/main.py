@@ -246,7 +246,14 @@ def scan(
         "commit_sha": os.environ.get("GITHUB_SHA"),
         "policy": policy.model_dump(mode="json"),
         "packages": [
-            {"name": p.ref.name, "version": p.ref.version, "integrity": p.integrity, "dev": p.dev}
+            {
+                "name": p.ref.name,
+                "version": p.ref.version,
+                "integrity": p.integrity,
+                "dev": p.dev,
+                "introduced_by": list(p.introduced_by),
+                "path": list(p.path),
+            }
             for p in lock.packages
         ],
         "unverifiable": [
