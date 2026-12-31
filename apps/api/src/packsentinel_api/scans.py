@@ -51,11 +51,18 @@ TOP_FINDINGS = 3
 _CHUNK = 500  # keeps IN (...) lists well under every database's parameter limit
 
 
+DependencyName = Annotated[str, Field(min_length=1, max_length=214)]
+
+
 class LockedPackageIn(BaseModel):
     name: str = Field(min_length=1, max_length=214)
     version: str = Field(min_length=1, max_length=256)
     integrity: str | None = Field(default=None, max_length=400)
     dev: bool = False
+    # Blast radius from the lockfile graph: direct dependencies that pull this package in,
+    # and the shortest chain (direct dependency first, this package last).
+    introduced_by: list[DependencyName] = Field(default_factory=list, max_length=500)
+    path: list[DependencyName] = Field(default_factory=list, max_length=100)
 
 
 class UnverifiableIn(BaseModel):
@@ -96,6 +103,8 @@ class ScanItemOut(BaseModel):
     reason: str
     score: int | None
     findings: list[TopFinding]
+    introduced_by: list[str] = []
+    path: list[str] = []
 
 
 class ScanOut(BaseModel):
@@ -201,7 +210,17 @@ async def create_scan(
     for p in body.packages:
         key = (p.name, p.version)
         if key in wanted:  # a version used in production is never treated as dev-only
-            p = p.model_copy(update={"dev": wanted[key].dev and p.dev})
+            seen = wanted[key]
+            shorter = (
+                seen.path if seen.path and (not p.path or len(seen.path) <= len(p.path)) else p.path
+            )
+            p = p.model_copy(
+                update={
+                    "dev": seen.dev and p.dev,
+                    "introduced_by": sorted({*seen.introduced_by, *p.introduced_by}),
+                    "path": shorter,
+                }
+            )
         wanted[key] = p
 
     rows = await _versions(session, wanted)
@@ -216,7 +235,13 @@ async def create_scan(
         unverifiable=[f"{u.name}\t{u.spec}\t{u.reason}" for u in body.unverifiable],
     )
     scan.items = [
-        ScanItem(package_version_id=rows[key].id, integrity=p.integrity, dev=p.dev)
+        ScanItem(
+            package_version_id=rows[key].id,
+            integrity=p.integrity,
+            dev=p.dev,
+            introduced_by=p.introduced_by,
+            dep_path=p.path,
+        )
         for key, p in wanted.items()
     ]
     session.add(scan)
@@ -281,6 +306,8 @@ def _item_out(
         reason=decision.reason,
         score=facts.score,
         findings=top,
+        introduced_by=item.introduced_by,
+        path=item.dep_path,
     )
 
 

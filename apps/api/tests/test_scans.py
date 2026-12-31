@@ -169,6 +169,8 @@ def test_unverifiable_entries_are_reported(client: TestClient) -> None:
         "reason": "cannot be checked: git+ssh://x (not a registry)",
         "score": None,
         "findings": [],
+        "introduced_by": [],
+        "path": [],
     }
 
 
@@ -179,6 +181,23 @@ def test_duplicate_entries_merge_and_production_wins(client: TestClient, db_path
     assert scan["items"][0]["dev"] is False
     with Session(create_engine(f"sqlite:///{db_path.as_posix()}")) as session:
         assert len(session.scalars(select(Scan)).one().items) == 1
+
+
+def test_blast_radius_is_stored_and_merged(client: TestClient) -> None:
+    body = {
+        "packages": [
+            pkg("qs", "6.0.0", introduced_by=["express"], path=["express", "body-parser", "qs"]),
+            pkg("qs", "6.0.0", introduced_by=["request"], path=["request", "qs"]),
+            pkg("left-pad", "1.3.0"),
+        ]
+    }
+    created = client.post(URL, json=body).json()
+    items = {i["name"]: i for i in client.get(f"{URL}/{created['id']}").json()["items"]}
+    assert items["qs"]["introduced_by"] == ["express", "request"]
+    assert items["qs"]["path"] == ["request", "qs"]
+    assert items["left-pad"]["introduced_by"] == []
+    too_deep = {"packages": [pkg("x", "1.0.0", path=["a"] * 101)]}
+    assert client.post(URL, json=too_deep).status_code == 422
 
 
 def test_empty_scan_passes(client: TestClient) -> None:
