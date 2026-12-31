@@ -15,6 +15,7 @@ from packsentinel_api.deps import CeleryDispatcher, Dispatcher
 from packsentinel_api.health import router as health_router
 from packsentinel_api.packages import router as packages_router
 from packsentinel_api.ratelimit import Limiter, RedisLimiter
+from packsentinel_api.sbom import router as sbom_router
 from packsentinel_api.scans import router as scans_router
 from packsentinel_core import __version__
 from packsentinel_core.config import Environment, Settings, get_settings
@@ -62,6 +63,7 @@ def create_app(
     app.include_router(packages_router)
     app.include_router(catalog_router)
     app.include_router(scans_router)
+    app.include_router(sbom_router)
     app.include_router(alerts_router)
     return app
 
