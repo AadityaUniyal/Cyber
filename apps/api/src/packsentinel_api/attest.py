@@ -1,6 +1,8 @@
 """Signed scan verdicts (DSSE + in-toto, see packsentinel_core.attestation).
 
 ``GET /api/v1/attestation/key`` publishes the public key; anyone can fetch it.
+``GET /api/v1/audit/checkpoint`` signs the audit log's current head, for recording
+outside the database (docs/15); it reveals only a sequence number and a hash.
 ``GET /api/v1/scans/{id}/attestation`` returns the scan's verdict signed with the matching
 private key. Only finished scans are signed: a pending verdict could still change.
 
@@ -17,12 +19,15 @@ from typing import Any
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from fastapi import APIRouter, HTTPException, Request, status
 from pydantic import BaseModel
+from sqlalchemy import select
 
 from packsentinel_api.auth import ScanReader
 from packsentinel_api.deps import SessionDep
 from packsentinel_api.sbom import purl
 from packsentinel_api.scans import ScanOut, _scan_out
 from packsentinel_core import __version__, attestation
+from packsentinel_core.db import AuditLog
+from packsentinel_core.db.audit_chain import checkpoint_statement
 from packsentinel_core.policy import GateVerdict
 
 router = APIRouter(prefix="/api/v1", tags=["attestation"])
@@ -99,3 +104,20 @@ async def get_scan_attestation(
     if scan.verdict is GateVerdict.PENDING:
         raise HTTPException(status.HTTP_409_CONFLICT, detail="scan is still pending")
     return attestation.sign(scan_statement(scan), key)
+
+
+@router.get("/audit/checkpoint")
+async def get_audit_checkpoint(request: Request, session: SessionDep) -> dict[str, Any]:
+    """The audit log's head (sequence number and hash), signed, as a DSSE envelope."""
+    key = _key(request)
+    head = (
+        await session.execute(
+            select(AuditLog.seq, AuditLog.entry_hash, AuditLog.created_at)
+            .where(AuditLog.seq.is_not(None))
+            .order_by(AuditLog.seq.desc())
+            .limit(1)
+        )
+    ).first()
+    if head is None or head.entry_hash is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="audit log is empty")
+    return attestation.sign(checkpoint_statement(head.seq, head.entry_hash, head.created_at), key)

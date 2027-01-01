@@ -15,7 +15,8 @@ from packsentinel_api.main import create_app
 from packsentinel_api.ratelimit import InMemoryLimiter
 from packsentinel_core import attestation
 from packsentinel_core.config import Settings
-from packsentinel_core.db import Package, PackageVersion
+from packsentinel_core.db import AuditLog, Package, PackageVersion, verify_chain
+from packsentinel_core.db.audit_chain import checkpoint_of
 
 from .test_scans import URL, finish, pkg
 
@@ -111,3 +112,15 @@ def test_without_a_seed_attestations_are_off(client: TestClient) -> None:
     assert client.get("/api/v1/attestation/key").status_code == 404
     scan_id = client.post(URL, json={"packages": [pkg("left-pad", "1.3.0")]}).json()["id"]
     assert client.get(f"{URL}/{scan_id}/attestation").status_code == 404
+
+
+def test_audit_checkpoint_is_signed_and_matches_the_chain_head(
+    signer: TestClient, db_path: Path
+) -> None:
+    assert signer.get("/api/v1/audit/checkpoint").status_code == 404  # nothing logged yet
+    signer.post(URL, json={"packages": [pkg("left-pad", "1.3.0")]})  # writes scan.create
+    envelope = signer.get("/api/v1/audit/checkpoint").json()
+    stmt = attestation.verify(envelope, attestation.signing_key(SEED).public_key()).statement
+    with Session(create_engine(f"sqlite:///{db_path.as_posix()}")) as session:
+        report = verify_chain(session.scalars(select(AuditLog)))
+    assert checkpoint_of(stmt) == (report.head_seq, report.head_hash)
