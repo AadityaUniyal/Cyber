@@ -142,4 +142,5 @@ the same envelope with Node's built-in Ed25519.
 
 Limits: the key is a long-lived secret on the API host, not a short-lived Sigstore
 certificate, and nothing publishes its history, so a stolen seed can sign verdicts until
-it is rotated. Rotating it invalidates every earlier verdict's key.
+it is rotated. After a rotation, earlier verdicts verify only against the old public key,
+so keep it.
