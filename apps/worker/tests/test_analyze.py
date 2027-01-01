@@ -12,6 +12,8 @@ from packsentinel_core.db import Analysis, AnalysisStatus, Base, Finding, Packag
 from packsentinel_core.domain import Ecosystem, Verdict
 from packsentinel_rules import ANALYZER_VERSION, Ruleset, load_ruleset
 from packsentinel_rules.analysis import UNSAFE_ARCHIVE_RULE
+from packsentinel_worker import analyze as analyze_module
+from packsentinel_worker import archive
 from packsentinel_worker.analyze import (
     NotAnalyzableError,
     analyze_package_version,
@@ -194,3 +196,22 @@ def test_unfetched_previous_release_means_no_baseline(session: Session) -> None:
     store = InMemoryArtifactStore()
     vid = stored_version(session, store, CLEAN, version="2.0.0", previous="1.9.0")
     assert analyze(session, store, vid).baseline_version is None
+
+
+def test_a_file_too_large_to_extract_marks_the_analysis_truncated(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # e.g. @next/swc-* ships a native binary of over 100 MB; it must not fail the analysis
+    monkeypatch.setattr(
+        analyze_module, "safe_extract_tgz",
+        lambda data, root: archive.safe_extract_tgz(
+            data, root, archive.ExtractionLimits(max_file_bytes=1024)
+        ),
+    )  # fmt: skip
+    data = tgz(
+        ("package/package.json", b'{"name": "n", "version": "1.0.0"}'),
+        ("package/next-swc.node", b"\0" * 4096),
+    )
+    contents, refused = analyze_module.unpack(data)
+    assert refused is None and contents is not None
+    assert "package/next-swc.node" in contents.skipped

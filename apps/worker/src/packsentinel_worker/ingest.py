@@ -137,7 +137,7 @@ def ingest_package_version(
         version.provenance_detail = checked.detail[:300] if checked else None
         version.has_install_script = meta.has_install_script
         version.previous_version = meta.previous_version
-        version.file_count = len(unpacked.files)
+        version.file_count = len(unpacked.files) + len(unpacked.skipped)
         version.unpacked_bytes = unpacked.total_bytes
         version.ingest_status = IngestStatus.FETCHED
         version.ingest_error = None

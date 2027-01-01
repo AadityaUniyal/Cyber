@@ -68,7 +68,7 @@ def unpack(data: bytes) -> tuple[PackageContents | None, RuleFinding | None]:
     with tempfile.TemporaryDirectory(prefix="ps-analyze-") as scratch:
         root = Path(scratch) / "pkg"
         try:
-            safe_extract_tgz(io.BytesIO(data), root)
+            extracted = safe_extract_tgz(io.BytesIO(data), root)
         except UnsafeArchiveError as exc:
             return None, RuleFinding(
                 UNSAFE_ARCHIVE_RULE,
@@ -77,7 +77,9 @@ def unpack(data: bytes) -> tuple[PackageContents | None, RuleFinding | None]:
                 f"Tarball refused by the safe extractor: {exc.reason}",
                 evidence=str(exc)[:200] or None,
             )
-        return load_package(root), None
+        contents = load_package(root)
+        contents.skipped += [f.path for f in extracted.skipped]  # too large to extract
+        return contents, None
 
 
 def _facts(row: PackageVersion) -> VersionFacts:

@@ -11,6 +11,11 @@ hand, so that a malicious archive cannot:
 
 Any violation raises :class:`UnsafeArchiveError` and the partial output is removed.
 An archive that trips these checks is itself a strong signal that a package is hostile.
+
+A single file over ``max_file_bytes`` is not a violation: native binaries (for example
+``@next/swc-*``, over 100 MB) are normal. It is counted toward the total and stream limits
+but not written, and listed in ``skipped``; the rules would not scan it anyway (they stop
+at 2 MB), so analysis reports itself as truncated instead of failing.
 """
 
 import gzip
@@ -53,10 +58,11 @@ class ExtractedFile:
 class ExtractionResult:
     root: Path
     files: list[ExtractedFile] = field(default_factory=list)
+    skipped: list[ExtractedFile] = field(default_factory=list)  # over max_file_bytes, not written
 
     @property
     def total_bytes(self) -> int:
-        return sum(f.size for f in self.files)
+        return sum(f.size for f in self.files) + sum(f.size for f in self.skipped)
 
 
 class _LimitedReader(io.RawIOBase):
@@ -131,12 +137,16 @@ def safe_extract_tgz(
                     raise UnsafeArchiveError("special_file", f"{rel} (type {member.type!r})")
                 if key in seen:
                     raise UnsafeArchiveError("duplicate_entry", str(rel))
-                if len(result.files) >= limits.max_files:
+                if len(result.files) + len(result.skipped) >= limits.max_files:
                     raise UnsafeArchiveError("too_many_files", f"> {limits.max_files}")
-                if member.size > limits.max_file_bytes:
-                    raise UnsafeArchiveError("file_too_large", f"{rel}: {member.size} bytes")
                 if total + member.size > limits.max_total_bytes:
                     raise UnsafeArchiveError("archive_too_large", f"> {limits.max_total_bytes}")
+                if member.size > limits.max_file_bytes:
+                    # Not written; tarfile reads past it, still under the stream limit.
+                    seen.add(key)
+                    total += member.size
+                    result.skipped.append(ExtractedFile(rel.as_posix(), member.size))
+                    continue
 
                 target = root / rel
                 parent = target.parent

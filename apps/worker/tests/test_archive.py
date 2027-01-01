@@ -101,13 +101,31 @@ def test_rejects_duplicate_entries(tmp_path: Path, second: str) -> None:
     assert err.value.reason == "duplicate_entry"
 
 
-def test_gzip_bomb_in_a_single_member(tmp_path: Path) -> None:
+def test_oversized_file_is_counted_but_not_written(tmp_path: Path) -> None:
+    archive = make_tgz(
+        regular("package/index.js", b"module.exports = 1"),
+        regular("package/native.node", b"\0" * (2 * 1024 * 1024)),
+    )
+    limits = ExtractionLimits(max_file_bytes=1024 * 1024)
+    result = safe_extract_tgz(archive, tmp_path / "out", limits)
+    assert [f.path for f in result.files] == ["package/index.js"]
+    assert [(f.path, f.size) for f in result.skipped] == [("package/native.node", 2 * 1024 * 1024)]
+    assert not (tmp_path / "out" / "package" / "native.node").exists()
+    assert result.total_bytes == 2 * 1024 * 1024 + len(b"module.exports = 1")
+
+
+def test_gzip_bomb_in_a_skipped_member_still_hits_the_limits(tmp_path: Path) -> None:
     bomb = make_tgz(regular("package/zeros.bin", b"\0" * (4 * 1024 * 1024)))
     assert len(bomb.getvalue()) < 10_000  # 4 MiB compresses to a few KiB
-    limits = ExtractionLimits(max_file_bytes=1024 * 1024)
+    limits = ExtractionLimits(max_file_bytes=1024 * 1024, max_total_bytes=2 * 1024 * 1024)
     with pytest.raises(UnsafeArchiveError) as err:
         safe_extract_tgz(bomb, tmp_path / "out", limits)
-    assert err.value.reason == "file_too_large"
+    assert err.value.reason == "archive_too_large"
+    streamed = ExtractionLimits(max_file_bytes=1024 * 1024, max_stream_bytes=2 * 1024 * 1024)
+    bomb.seek(0)
+    with pytest.raises(UnsafeArchiveError) as err:
+        safe_extract_tgz(bomb, tmp_path / "out2", streamed)
+    assert err.value.reason == "decompression_bomb"
 
 
 def test_total_size_limit_across_members(tmp_path: Path) -> None:
