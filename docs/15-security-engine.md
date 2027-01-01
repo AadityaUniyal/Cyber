@@ -49,10 +49,36 @@ head: 42 06589662c6b24f1a0fa977d7ebfc529ef301e43d33103a9935a47dca11b39f02
 ```
 
 It exits 1 and names the first bad entry if one was edited, deleted or reordered.
-Limit: someone with write access to the database can rebuild the chain from the entry
-they changed. Record the printed head somewhere they cannot write (a CI log, a ticket);
-a rebuilt chain will not match it. Entries written before this feature are reported as
-older and unchained, not hashed after the fact.
+Entries written before this feature are reported as older and unchained, not hashed after
+the fact.
+
+**Anchoring the head.** A chain alone cannot stop someone with write access to the
+database from rebuilding it from the entry they changed: the rebuilt chain re-hashes
+cleanly. So the head is recorded where they cannot write:
+
+1. `GET /api/v1/audit/checkpoint` returns the head (sequence number and hash) as an
+   in-toto statement signed with the verdict key (DSSE, Ed25519). It reveals nothing else.
+2. The [Audit anchor](../.github/workflows/audit-anchor.yml) workflow fetches it daily,
+   checks its signature, and records it in Sigstore's public transparency log (Rekor),
+   signed keylessly with the workflow's GitHub OIDC identity. The run summary links the
+   Rekor entry; the checkpoint, its Sigstore bundle and the key are kept as an artifact.
+3. An auditor checks the live database against any anchored checkpoint:
+
+```
+packsentinel-admin verify-audit --checkpoint checkpoint.json --key key.pem
+audit chain intact: 57 entries
+consistent with 1 recorded checkpoint(s)
+```
+
+A rebuilt or truncated log fails with `audit chain contradicts recorded head(s) …`.
+Evidence: `test_a_rebuilt_chain_verifies_alone_but_contradicts_a_recorded_head` and
+`test_verify_audit_checks_signed_checkpoints` rebuild the chain exactly as an attacker
+would and show the checkpoint catches it.
+
+Limits: entries changed after the latest anchor are covered only by the chain itself
+until the next anchor (at most a day). Rekor proves when a checkpoint was recorded, not
+that the log was honest before it was first anchored. Artifacts expire after 90 days;
+the Rekor entries do not.
 
 ## CycloneDX SBOM
 
