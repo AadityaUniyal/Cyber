@@ -12,7 +12,7 @@ runner and returns `allow`, `warn` or `block`, with the evidence behind the verd
 [![Security](https://github.com/AadityaUniyal/Cyber/actions/workflows/security.yml/badge.svg)](https://github.com/AadityaUniyal/Cyber/actions/workflows/security.yml)
 
 > **Status: v1.1.0.** `packsentinel scan` checks every package a `package-lock.json`
-> installs; the GitHub Action posts the result on the pull request and fails the check on
+> or `pnpm-lock.yaml` installs; the GitHub Action posts the result on the pull request and fails the check on
 > block. The dashboard explains each verdict, tracks scans and alerts, and installs as an
 > app. Measured on 500 popular releases: 0.4% flagged at warn, none blocked; GuardDog's
 > threat rules flagged 3.6% of the same releases ([evaluation](eval/REPORT.md)). Recall on real malware is not measured yet.
@@ -101,7 +101,7 @@ curl http://localhost:8000/readyz # {"status":"ready",...}
 open http://localhost:3000        # dashboard: look up e.g. esbuild@0.24.0
 
 uv run packsentinel analyze npm:left-pad@1.3.0   # same analysis from the terminal; exit code = verdict
-uv run packsentinel scan path/to/package-lock.json  # gate a whole lockfile: 0 pass, 2 block, 3 error
+uv run packsentinel scan path/to/package-lock.json  # or pnpm-lock.yaml; gate a whole lockfile: 0 pass, 2 block, 3 error
 ```
 
 **Install the dashboard as an app.** Open the dashboard in Chrome, Edge or Safari and
