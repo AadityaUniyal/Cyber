@@ -6,6 +6,7 @@ Results: [REPORT.md](REPORT.md). Data sources: [DATASETS.md](DATASETS.md).
 ```bash
 uv run packsentinel-eval fetch     # download the frozen popular set (~180 MB, cached in ~/.cache)
 uv run packsentinel-eval run       # score offline with the frozen ruleset
+uv run packsentinel-eval guarddog  # GuardDog baseline in Docker, offline (datasets/guarddog-benign.json)
 uv run packsentinel-eval report    # regenerate REPORT.md
 ```
 

@@ -24,9 +24,15 @@ caveats:
   - >-
     The typosquat list is built from the same popularity ranking as this set, so
     meta.typosquat cannot fire on these exact names by design.
+  - >-
+    The GuardDog comparison times are not like for like. PackSentinel times come from
+    the frozen run on the Windows laptop, before the extractor fix and with antivirus
+    scanning each extracted file, which makes its long tail. GuardDog ran inside a Linux
+    container (Docker Desktop, same laptop), which avoids both. Compare the medians, not
+    the 95th percentiles.
 not_measured:
   - Recall on real malware (RQ1) and real hijack pairs (RQ3 on malicious updates).
   - Dynamic analysis (the sandbox); the CI demo gate covers one fixture end to end.
-  - The GuardDog baseline. (The advisory-scanner baseline is measured as advisory lag.)
+  - GuardDog's recall, and its metadata rules (local scans get no registry metadata).
   - A random sample of recently published packages.
   - Cached API lookup latency and CPU cost per package.
