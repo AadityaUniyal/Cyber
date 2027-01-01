@@ -16,6 +16,8 @@
 - **Fixed:** a package holding one file over the 50 MB per-file cap (such as a native
   binary) no longer fails analysis; the file is counted, not extracted, and the analysis
   is marked truncated.
+- **Self gate:** CI runs PackSentinel on its own dashboard lockfile (105 production
+  packages) and verifies the signed verdict; release wheels carry SLSA build provenance.
 
 ## 1.1.0 (2027-01-01)
 
