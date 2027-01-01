@@ -7,8 +7,10 @@ first entry where the chain breaks.
 
 What it does not do: someone with write access to the database can rebuild the whole
 chain from the point they changed. Recording the head (``seq`` and ``entry_hash``)
-somewhere they cannot write, such as a CI log or a ticket, closes that gap: a rebuilt
-chain no longer matches a head recorded earlier.
+somewhere they cannot write closes that gap: a rebuilt chain no longer matches a head
+recorded earlier. ``checkpoint_statement`` is that record, signed like a verdict
+(attestation.py); ``verify_chain(..., checkpoints=...)`` checks the chain still holds
+each recorded head.
 """
 
 import hashlib
@@ -76,6 +78,31 @@ def _chain_new_entries(session: Session, *_: object) -> None:
 event.listen(Session, "before_flush", _chain_new_entries)
 
 
+CHECKPOINT_SUBJECT = "packsentinel-audit-log"
+CHECKPOINT_PREDICATE = "https://github.com/AadityaUniyal/Cyber/audit-checkpoint/v1"
+
+
+def checkpoint_statement(seq: int, head_hash: str, at: datetime) -> dict[str, Any]:
+    """An in-toto statement naming the chain head, for signing and recording outside."""
+    return {
+        "_type": "https://in-toto.io/Statement/v1",
+        "subject": [{"name": CHECKPOINT_SUBJECT, "digest": {"sha256": head_hash}}],
+        "predicateType": CHECKPOINT_PREDICATE,
+        "predicate": {"seq": seq, "timeRecorded": at.isoformat()},
+    }
+
+
+def checkpoint_of(statement: dict[str, Any]) -> tuple[int, str]:
+    """(seq, entry_hash) from a checkpoint statement; ValueError if it is not one."""
+    try:
+        if statement["predicateType"] != CHECKPOINT_PREDICATE:
+            raise ValueError("not an audit checkpoint")
+        (subject,) = statement["subject"]
+        return int(statement["predicate"]["seq"]), str(subject["digest"]["sha256"])
+    except (KeyError, TypeError) as exc:
+        raise ValueError(f"malformed audit checkpoint: {exc}") from exc
+
+
 @dataclass(frozen=True)
 class ChainReport:
     entries: int  # chained entries checked
@@ -83,13 +110,17 @@ class ChainReport:
     head_seq: int | None
     head_hash: str | None
     broken_at: int | None  # seq of the first entry that does not verify
+    # Recorded heads (seq) the chain no longer holds: the log was rewritten or truncated.
+    contradicted: tuple[int, ...] = ()
 
     @property
     def intact(self) -> bool:
-        return self.broken_at is None
+        return self.broken_at is None and not self.contradicted
 
 
-def verify_chain(entries: Iterable[AuditLog]) -> ChainReport:
+def verify_chain(
+    entries: Iterable[AuditLog], checkpoints: Iterable[tuple[int, str]] = ()
+) -> ChainReport:
     legacy = 0
     chained: list[AuditLog] = []
     for e in entries:
@@ -104,6 +135,13 @@ def verify_chain(entries: Iterable[AuditLog]) -> ChainReport:
             return ChainReport(len(chained), legacy, None, None, e.seq)
         prev, expected_seq = e.entry_hash, expected_seq + 1
     head = chained[-1] if chained else None
+    by_seq = {e.seq: e.entry_hash for e in chained}
+    contradicted = tuple(sorted(seq for seq, h in checkpoints if by_seq.get(seq) != h))
     return ChainReport(
-        len(chained), legacy, head.seq if head else None, head.entry_hash if head else None, None
+        len(chained),
+        legacy,
+        head.seq if head else None,
+        head.entry_hash if head else None,
+        None,
+        contradicted,
     )
