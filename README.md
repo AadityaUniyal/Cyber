@@ -52,7 +52,12 @@ flowchart LR
   audit trail.
 - **Security engine:** findings mapped to MITRE ATT&CK as a kill chain, the dependency
   blast radius of each flagged package, Sigstore verification of npm provenance, a
-  hash-chained audit log, and CycloneDX SBOM export ([details](docs/15-security-engine.md)).
+  hash-chained audit log anchored daily in Sigstore's public Rekor log, CycloneDX SBOM
+  export, and signed verdicts (DSSE, in-toto, SLSA Verification Summary) that
+  `packsentinel verify` checks offline ([details](docs/15-security-engine.md)).
+- **Proof, not claims:** every threat in the [threat model](docs/10-threat-model.md)
+  links to the tests that prove its control ([verification](docs/13-security-verification.md)),
+  and CI fails if a cited test disappears.
 
 ## Architecture
 
