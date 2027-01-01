@@ -8,8 +8,9 @@ written **before** the rules, so the results cannot be quietly tuned to look goo
 > packages (RQ2), ablations on that set (RQ4) and rule-run latency (RQ5); see
 > [eval/REPORT.md](../eval/REPORT.md). Recall on real malware (RQ1, RQ3) waits for the
 > isolated sandbox host. The advisory baseline is measured as advisory lag: half of
-> sampled 2026 npm malware with listed versions stayed unreported for over 2 days. The
-> random benign set and the GuardDog baseline are not done yet.
+> sampled 2026 npm malware with listed versions stayed unreported for over 2 days. On the
+> same 500 releases, GuardDog 3.2.0's `threat-*` rules flagged 18 (3.6%) against
+> PackSentinel's 2 at warn and 0 at block (2027-01-01). The random benign set is not done yet.
 
 ## Research questions
 

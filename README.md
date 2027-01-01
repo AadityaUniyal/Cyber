@@ -14,8 +14,8 @@ runner and returns `allow`, `warn` or `block`, with the evidence behind the verd
 > **Status: v1.0.0.** `packsentinel scan` checks every package a `package-lock.json`
 > installs; the GitHub Action posts the result on the pull request and fails the check on
 > block. The dashboard explains each verdict, tracks scans and alerts, and installs as an
-> app. Measured on 500 popular releases: 0.4% flagged at warn, none blocked
-> ([evaluation](eval/REPORT.md)). Recall on real malware is not measured yet.
+> app. Measured on 500 popular releases: 0.4% flagged at warn, none blocked; GuardDog's
+> threat rules flagged 3.6% of the same releases ([evaluation](eval/REPORT.md)). Recall on real malware is not measured yet.
 >
 > **Live demo:** [packsentinel-web-60vm.onrender.com](https://packsentinel-web-60vm.onrender.com)
 > (free plan: the first request after a quiet spell takes about a minute; no sandbox;
