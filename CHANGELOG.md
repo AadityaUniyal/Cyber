@@ -11,6 +11,11 @@
   --checkpoint` detects a rebuilt or truncated log.
 - **Traceable threat model:** T15 to T17 added; a test fails CI when evidence cited in
   docs/13 no longer exists.
+- **pnpm lockfiles:** `packsentinel scan` and the Action read `pnpm-lock.yaml` (v9),
+  with dev-only detection and install chains through pnpm snapshots.
+- **Fixed:** a package holding one file over the 50 MB per-file cap (such as a native
+  binary) no longer fails analysis; the file is counted, not extracted, and the analysis
+  is marked truncated.
 
 ## 1.1.0 (2027-01-01)
 
