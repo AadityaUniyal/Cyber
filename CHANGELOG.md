@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- **Signed verdicts:** finished scans are signed as in-toto statements with the SLSA
+  Verification Summary predicate in DSSE envelopes (Ed25519).
+  `GET /api/v1/scans/{id}/attestation`, `GET /api/v1/attestation/key`,
+  `packsentinel scan --attestation` and `packsentinel verify`; dashboard download links.
+- **Anchored audit log:** `GET /api/v1/audit/checkpoint` signs the chain head; the Audit
+  anchor workflow records it daily in Rekor; `packsentinel-admin verify-audit
+  --checkpoint` detects a rebuilt or truncated log.
+- **Traceable threat model:** T15 to T17 added; a test fails CI when evidence cited in
+  docs/13 no longer exists.
+
 ## 1.1.0 (2027-01-01)
 
 Security-engine release: each verdict now says which attack techniques it saw, whether
