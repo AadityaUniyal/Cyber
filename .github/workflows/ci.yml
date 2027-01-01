@@ -30,7 +30,7 @@ jobs:
         working-directory: apps/worker/provenance-js
       - run: uv run ruff check .
       - run: uv run ruff format --check .
-      - run: uv run mypy packages apps eval
+      - run: uv run mypy packages apps eval tests
       - run: uv run pytest --cov --cov-report=term-missing --cov-fail-under=80
 
   web:
