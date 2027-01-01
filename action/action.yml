@@ -39,6 +39,9 @@ inputs:
   fail:
     description: Fail this step when the gate does not pass. Set to false to only report.
     default: "true"
+  attestation:
+    description: Save the signed verdict (DSSE envelope) to this path, when the API signs verdicts.
+    default: ""
   github-token:
     description: Token used to comment on the pull request.
     default: ${{ github.token }}
@@ -85,6 +88,7 @@ runs:
         STRICT: ${{ inputs.strict }}
         REGISTRY_HOSTS: ${{ inputs.registry-hosts }}
         TIMEOUT: ${{ inputs.timeout }}
+        ATTESTATION: ${{ inputs.attestation }}
       run: |
         set -uo pipefail
         args=(scan "$LOCKFILE" --timeout "$TIMEOUT" --source github-action
@@ -93,6 +97,7 @@ runs:
         [[ -n "$POLICY" ]] && args+=(--policy "$POLICY")
         [[ "$PROD_ONLY" == "true" ]] && args+=(--prod-only)
         [[ "$STRICT" == "true" ]] && args+=(--strict)
+        [[ -n "$ATTESTATION" ]] && args+=(--attestation "$ATTESTATION")
         for host in $REGISTRY_HOSTS; do args+=(--registry-host "$host"); done
 
         # The step shell runs with -e: capture the exit code instead of stopping here.
