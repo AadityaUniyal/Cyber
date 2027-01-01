@@ -3,6 +3,8 @@
 0 pass, 1 warn, 2 block, 3 error. ``scan`` exits 1 on warn only with ``--strict``.
 """
 
+import hashlib
+import json
 import os
 import time
 from enum import IntEnum, StrEnum
@@ -14,7 +16,7 @@ import httpx
 import typer
 
 from packsentinel_cli.report import render_json, render_markdown, render_text
-from packsentinel_core import __version__
+from packsentinel_core import __version__, attestation
 from packsentinel_core.lockfile import DEFAULT_REGISTRY_HOSTS, LockfileError, parse_lockfile
 from packsentinel_core.packages import InvalidPackageRef, PackageRef
 from packsentinel_core.policy import Policy
@@ -227,6 +229,10 @@ def scan(
         Path | None,
         typer.Option(help="Also write the Markdown pull request comment to this file."),
     ] = None,
+    attestation_file: Annotated[
+        Path | None,
+        typer.Option("--attestation", help="Also save the signed verdict (DSSE) to this file."),
+    ] = None,
     source: Annotated[str, typer.Option(hidden=True)] = "cli",
 ) -> None:
     """Check every package a lockfile installs. Exit 0 pass, 1 warn (--strict), 2 block, 3 error."""
@@ -275,6 +281,8 @@ def scan(
             if result["counts"].get("pending"):
                 typer.secho(f"Timed out after {timeout:.0f}s.", fg="yellow", err=True)
                 result = client.get(url, params={"final": "true"}).raise_for_status().json()
+            if attestation_file is not None:
+                _save_attestation(client, f"{url}/attestation", attestation_file)
     except httpx.HTTPStatusError as exc:
         detail = exc.response.text[:500]
         raise _fail(f"API rejected the scan ({exc.response.status_code}): {detail}") from exc
@@ -294,6 +302,67 @@ def scan(
         for line, colour in render_text(result):
             typer.secho(line, fg=colour, bold=line is not None and not line.startswith(" "))
     raise typer.Exit(scan_exit_code(result["verdict"], strict=strict))
+
+
+def _save_attestation(client: httpx.Client, url: str, path: Path) -> None:
+    # Best effort: a deployment without a signing key, or a scan still pending after the
+    # timeout, has no attestation. The verdict still stands.
+    response = client.get(url)
+    if response.status_code != 200:
+        typer.secho(f"No attestation saved ({response.status_code}).", fg="yellow", err=True)
+        return
+    try:
+        path.write_text(json.dumps(response.json(), indent=1) + "\n", encoding="utf-8")
+    except OSError as exc:
+        raise _fail(f"cannot write {path}: {exc}") from exc
+
+
+def _sha512(path: Path) -> str:
+    digest = hashlib.sha512()
+    with path.open("rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+@app.command()
+def verify(
+    envelope_file: Annotated[
+        Path, typer.Argument(help="Signed verdict (DSSE JSON) from scan --attestation.")
+    ],
+    key_file: Annotated[
+        Path, typer.Option("--key", help="PEM public key from /api/v1/attestation/key.")
+    ],
+    artifact: Annotated[
+        list[Path] | None,
+        typer.Option(help="Tarball that must be named in the verdict. Repeatable."),
+    ] = None,
+) -> None:
+    """Check a signed verdict offline. Exit 0 passed, 2 failed, 3 bad signature or artifact."""
+    try:
+        envelope = json.loads(envelope_file.read_text(encoding="utf-8"))
+        public = attestation.load_public_pem(key_file.read_bytes())
+        stmt = attestation.verify(envelope, public).statement
+    except (OSError, ValueError, attestation.VerificationError) as exc:
+        raise _fail(f"NOT VERIFIED: {exc}") from exc
+    predicate = stmt["predicate"]
+    by_digest = {s["digest"].get("sha512"): s for s in stmt["subject"]}
+    typer.secho(f"Signature OK (key {attestation.key_id(public)[:16]})", fg="green")
+    typer.echo(f"  {'resource':<10}{predicate['resourceUri']}")
+    typer.echo(f"  {'verified':<10}{predicate['timeVerified']}")
+    typer.echo(f"  {'packages':<10}{len(stmt['subject'])}")
+    for path in artifact or []:
+        try:
+            subject = by_digest.get(_sha512(path))
+        except OSError as exc:
+            raise _fail(f"cannot read {path}: {exc}") from exc
+        if subject is None:
+            raise _fail(f"NOT VERIFIED: {path} is not covered by this verdict")
+        verdict = subject.get("annotations", {}).get("verdict", "?")
+        typer.echo(f"  {path.name}: {subject['name']} {verdict}")
+    passed = predicate["verificationResult"] == "PASSED"
+    typer.secho(f"Result: {predicate['verificationResult']}", fg="green" if passed else "red")
+    raise typer.Exit(ExitCode.PASS if passed else ExitCode.BLOCK)
 
 
 if __name__ == "__main__":
