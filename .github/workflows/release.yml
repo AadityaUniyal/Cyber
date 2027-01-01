@@ -1,0 +1,60 @@
+name: Release
+
+# Builds the CLI and its core library for a release tag, records SLSA build provenance for
+# every file with GitHub's attestation service (Sigstore), and attaches them to the GitHub
+# Release. Anyone can check a download came from this workflow at that tag:
+#
+#   gh attestation verify packsentinel_cli-<version>-py3-none-any.whl --repo AadityaUniyal/Cyber
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to build and attest, e.g. v1.1.0
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # attach files to the release
+      id-token: write # Sigstore certificate for the provenance
+      attestations: write
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: astral-sh/setup-uv@v7
+
+      - name: Build wheels and source distributions
+        run: |
+          uv build --package packsentinel-core --out-dir dist
+          uv build --package packsentinel-cli --out-dir dist
+          cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
+
+      - name: Check the built CLI runs
+        run: |
+          uv venv --python 3.13 /tmp/check
+          uv pip install --python /tmp/check dist/*.whl
+          /tmp/check/bin/packsentinel version
+
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: dist/*
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$TAG" > /dev/null 2>&1 ||
+            gh release create "$TAG" --verify-tag --title "PackSentinel ${TAG#v}" --notes "See CHANGELOG.md."
+          gh release upload "$TAG" dist/* --clobber
