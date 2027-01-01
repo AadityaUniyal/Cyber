@@ -4,6 +4,7 @@ from typer.testing import CliRunner
 
 from packsentinel_cli import main
 from packsentinel_cli.main import ExitCode, app
+from packsentinel_core import __version__
 
 runner = CliRunner()
 
@@ -11,7 +12,7 @@ runner = CliRunner()
 def test_version() -> None:
     result = runner.invoke(app, ["version"])
     assert result.exit_code == 0
-    assert result.stdout.strip() == "packsentinel 1.0.0"
+    assert result.stdout.strip() == f"packsentinel {__version__}"
 
 
 def test_health_ok(monkeypatch: pytest.MonkeyPatch) -> None:

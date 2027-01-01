@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 from packsentinel_api import health
 from packsentinel_api.health import Check, get_readiness_checks
 from packsentinel_api.main import create_app
+from packsentinel_core import __version__
 from packsentinel_core.config import Settings
 
 
@@ -35,7 +36,7 @@ def client_with_checks(checks: dict[str, Check]) -> TestClient:
 def test_healthz_reports_ok_and_version() -> None:
     response = TestClient(make_app()).get("/healthz")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "version": "1.0.0"}
+    assert response.json() == {"status": "ok", "version": __version__}
 
 
 def test_readyz_ok_when_all_dependencies_respond() -> None:
