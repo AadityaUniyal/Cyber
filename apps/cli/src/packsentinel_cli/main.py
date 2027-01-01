@@ -17,7 +17,7 @@ import typer
 
 from packsentinel_cli.report import render_json, render_markdown, render_text
 from packsentinel_core import __version__, attestation
-from packsentinel_core.lockfile import DEFAULT_REGISTRY_HOSTS, LockfileError, parse_lockfile
+from packsentinel_core.lockfile import DEFAULT_REGISTRY_HOSTS, LockfileError, parse_any_lockfile
 from packsentinel_core.packages import InvalidPackageRef, PackageRef
 from packsentinel_core.policy import Policy
 
@@ -208,7 +208,8 @@ def scan_exit_code(verdict: str, *, strict: bool) -> ExitCode:
 @app.command()
 def scan(
     lockfile: Annotated[
-        Path, typer.Argument(help="Path to package-lock.json.", dir_okay=False)
+        Path,
+        typer.Argument(help="Path to package-lock.json or pnpm-lock.yaml.", dir_okay=False),
     ] = Path("package-lock.json"),
     api_url: ApiUrl = "http://localhost:8000",
     policy_file: Annotated[
@@ -240,7 +241,7 @@ def scan(
     try:
         text = lockfile.read_text(encoding="utf-8")
         hosts = DEFAULT_REGISTRY_HOSTS | {h.lower() for h in registry_host or []}
-        lock = parse_lockfile(text, hosts)
+        lock = parse_any_lockfile(lockfile.name, text, hosts)
     except (OSError, LockfileError) as exc:
         raise _fail(f"cannot read {lockfile}: {exc}") from exc
     if prod_only:

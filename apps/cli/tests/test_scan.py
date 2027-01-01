@@ -194,3 +194,23 @@ def test_comment_file_is_written_alongside_text(
     assert result.exit_code == ExitCode.PASS  # warn passes unless --strict
     assert "WARN" in result.stdout
     assert comment.read_text(encoding="utf-8").startswith(COMMENT_MARKER)
+
+
+def test_scan_reads_a_pnpm_lockfile(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    lock = tmp_path / "pnpm-lock.yaml"
+    lock.write_text(
+        "lockfileVersion: '9.0'\n"
+        "importers:\n  .:\n    dependencies:\n      good:\n"
+        "        specifier: ^1\n        version: 1.0.0\n"
+        "packages:\n  good@1.0.0:\n    resolution: {integrity: sha512-good}\n"
+        "snapshots:\n  good@1.0.0: {}\n",
+        encoding="utf-8",
+    )
+    calls = mock_api(monkeypatch, [scan_body("allow", [item("good", "allow")])])
+    result = runner.invoke(app, ["scan", str(lock)])
+    assert result.exit_code == ExitCode.PASS, result.output
+    sent = calls[0][2]["packages"]
+    assert sent == [
+        {"name": "good", "version": "1.0.0", "integrity": "sha512-good", "dev": False,
+         "introduced_by": ["good"], "path": ["good"]}
+    ]  # fmt: skip
