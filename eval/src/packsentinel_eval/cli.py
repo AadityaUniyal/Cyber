@@ -9,6 +9,7 @@ packsentinel-eval report           # write eval/REPORT.md from the results
 import argparse
 import itertools
 import json
+import subprocess
 import sys
 from collections.abc import Iterator, Sequence
 from datetime import UTC, datetime
@@ -18,7 +19,7 @@ from typing import Any
 import httpx
 import yaml
 
-from packsentinel_eval import external, osv_lag, popular, synthetic
+from packsentinel_eval import external, guarddog, osv_lag, popular, synthetic
 from packsentinel_eval.harness import read_results, run, write_results
 from packsentinel_eval.report import load_notes, write_report
 from packsentinel_eval.samples import Sample
@@ -101,6 +102,28 @@ def cmd_osv_sample(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_guarddog(args: argparse.Namespace) -> int:
+    def docker(*cmd: str) -> str:
+        return subprocess.run(  # noqa: S603 - fixed executable, arguments built here
+            ["docker", *cmd],  # noqa: S607 - docker from PATH on the eval machine
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+
+    ref = docker("image", "inspect", args.image, "--format", "{{index .RepoDigests 0}}")
+    version = docker("run", "--rm", "--network", "none", ref, "--version").splitlines()[-1]
+    items = list(guarddog.targets(popular.read_manifest(args.manifest), args.cache))
+    if args.limit:
+        items = items[: args.limit]
+    samples = guarddog.scan(items, args.cache, image=ref)
+    guarddog.write(samples, ref, version, args.out)
+    s = guarddog.summarize({"samples": samples})
+    print(f"GuardDog {version}: {s.any_issue}/{s.scanned} with findings, {s.errors} errors")
+    print(f"-> {args.out}")
+    return 0
+
+
 def cmd_report(args: argparse.Namespace) -> int:
     results = read_results(args.results / "results.jsonl")
     meta: dict[str, Any] = json.loads((args.results / "run.json").read_text(encoding="utf-8"))
@@ -110,6 +133,8 @@ def cmd_report(args: argparse.Namespace) -> int:
     extra: dict[str, Any] = {}
     if args.osv_lag.exists():
         extra["osv_lag"] = json.loads(args.osv_lag.read_text(encoding="utf-8"))
+    if args.guarddog.exists():
+        extra["guarddog"] = json.loads(args.guarddog.read_text(encoding="utf-8"))
     write_report(results, {**meta, **(context or {}), **extra}, load_notes(args.notes), args.out)
     print(f"wrote {args.out}")
     return 0
@@ -157,11 +182,20 @@ def parser() -> argparse.ArgumentParser:
     o.add_argument("--out", type=Path, default=EVAL_DIR / "datasets" / "osv-mal-lag.json")
     o.set_defaults(func=cmd_osv_sample)
 
+    gd = sub.add_parser("guarddog", help="run the GuardDog baseline on the popular set")
+    gd.add_argument("--manifest", type=Path, default=manifest)
+    gd.add_argument("--cache", type=Path, default=DEFAULT_CACHE)
+    gd.add_argument("--image", default=guarddog.IMAGE)
+    gd.add_argument("--limit", type=int, default=0)
+    gd.add_argument("--out", type=Path, default=EVAL_DIR / "datasets" / "guarddog-benign.json")
+    gd.set_defaults(func=cmd_guarddog)
+
     w = sub.add_parser("report", help="write the Markdown report")
     w.add_argument("--results", type=Path, default=EVAL_DIR / "results")
     w.add_argument("--notes", type=Path, default=EVAL_DIR / "failure-notes.yaml")
     w.add_argument("--context", type=Path, default=EVAL_DIR / "report-context.yaml")
     w.add_argument("--osv-lag", type=Path, default=EVAL_DIR / "datasets" / "osv-mal-lag.json")
+    w.add_argument("--guarddog", type=Path, default=EVAL_DIR / "datasets" / "guarddog-benign.json")
     w.add_argument("--out", type=Path, default=EVAL_DIR / "REPORT.md")
     w.set_defaults(func=cmd_report)
     return p
