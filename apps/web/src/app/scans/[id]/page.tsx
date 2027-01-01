@@ -54,6 +54,15 @@ async function ScanReport({ id }: { id: string }) {
         <a href={`/scans/${id}/sbom`} download className="underline">
           Download SBOM (CycloneDX)
         </a>
+        {scan.verdict !== "pending" && (
+          <>
+            {" · "}
+            <a href={`/scans/${id}/attestation`} download className="underline">
+              Signed verdict
+            </a>{" "}
+            (<a href="/attestation-key" download className="underline">key</a>)
+          </>
+        )}
       </p>
 
       <dl className="mt-6 grid grid-cols-3 gap-2 sm:grid-cols-5 sm:gap-3">
