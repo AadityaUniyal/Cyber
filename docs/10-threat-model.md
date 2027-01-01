@@ -44,6 +44,9 @@ TB4 is the most important boundary in the system.
 | T12 | Evasion: package detects the sandbox or delays its payload | Tampering (of verdict) | Detection | Realistic environment, honeytokens, combine static + diff signals; documented as a known limitation |
 | T13 | PackSentinel's own dependencies are compromised | All | Build | Lockfiles with hashes, Dependabot, dependency review in CI, run PackSentinel on its own lockfile |
 | T14 | Secrets committed to the repo | Info disclosure | Repo | `.gitignore`, `.env.example` only, gitleaks in CI |
+| T15 | A verdict is forged or edited after the fact (in the database, the dashboard relay or a CI artifact) to let a package through | Tampering / Spoofing | API, web, CI | Finished scans are signed (DSSE + in-toto, Ed25519) with a key only the API holds; `packsentinel verify` checks them offline and proves a tarball is named by its SHA-512 |
+| T16 | Someone with database write access rewrites the audit log and re-hashes the chain so it verifies again | Repudiation / Tampering | Database | Hash-chained log plus signed head checkpoints recorded daily in Sigstore's Rekor log; `verify-audit --checkpoint` fails when the chain no longer holds a recorded head |
+| T17 | A tarball was not built from the repository it claims (stolen publish token, tampered build) | Spoofing / Tampering | Detection | npm Sigstore provenance is verified against the downloaded tarball's SHA-512 and the declared repository; a bad signature or another repository adds points |
 
 ## Local development warning
 
