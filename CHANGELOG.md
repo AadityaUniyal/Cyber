@@ -1,5 +1,35 @@
 # Changelog
 
+## 1.1.0 (2027-01-01)
+
+Security-engine release: each verdict now says which attack techniques it saw, whether
+the tarball was built where it claims, and how far a bad package reaches into a project.
+
+- **MITRE ATT&CK:** every rule maps to ATT&CK Enterprise techniques; package reports
+  group findings into a kill chain by tactic, and the rule catalog links each technique.
+- **Provenance:** npm Sigstore attestations are verified during ingest with sigstore-js
+  (Fulcio certificate, Rekor inclusion, in-toto subject against the downloaded tarball's
+  SHA-512). A failed signature or a build from a different repository than the package
+  declares adds points (`meta.provenance_invalid`, `meta.provenance_repo_mismatch`).
+- **Blast radius:** lockfile scans record which direct dependency pulls in each package
+  and the install chain to it; the scan report ranks direct dependencies by the flagged
+  packages they bring in, and the CLI prints "via a > b > c".
+- **Tamper-evident audit log:** entries are hash-chained; `packsentinel-admin
+  verify-audit` detects edits, deletions and reordering and prints the chain head.
+- **SBOM:** `GET /api/v1/scans/{id}/sbom` exports a scan as CycloneDX 1.6, downloadable
+  from the scan report.
+- **Dashboard:** installable web app (manifest, icons, offline page; verdicts are never
+  served from cache), scan history and scan reports, alerts page, responsive navigation.
+- **Demo:** a free public demo from a Render Blueprint, with the API and worker in one
+  container.
+- **Evaluation:** on the same 500 popular releases, GuardDog 3.2.0's `threat-*` rules
+  flagged 3.6% against PackSentinel's 0.4% at warn and 0% at block
+  ([eval/REPORT.md](https://github.com/AadityaUniyal/Cyber/blob/v1.1.0/eval/REPORT.md)).
+
+Known limitations: recall on real malware is still not measured (it needs the isolated
+gVisor host). The audit chain head must be stored outside the database to detect a full
+rewrite. See [docs/15-security-engine.md](https://github.com/AadityaUniyal/Cyber/blob/v1.1.0/docs/15-security-engine.md).
+
 ## 1.0.0 (2026-12-29)
 
 First release. PackSentinel checks npm package versions for malicious behavior before

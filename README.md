@@ -11,7 +11,7 @@ runner and returns `allow`, `warn` or `block`, with the evidence behind the verd
 [![CI](https://github.com/AadityaUniyal/Cyber/actions/workflows/ci.yml/badge.svg)](https://github.com/AadityaUniyal/Cyber/actions/workflows/ci.yml)
 [![Security](https://github.com/AadityaUniyal/Cyber/actions/workflows/security.yml/badge.svg)](https://github.com/AadityaUniyal/Cyber/actions/workflows/security.yml)
 
-> **Status: v1.0.0.** `packsentinel scan` checks every package a `package-lock.json`
+> **Status: v1.1.0.** `packsentinel scan` checks every package a `package-lock.json`
 > installs; the GitHub Action posts the result on the pull request and fails the check on
 > block. The dashboard explains each verdict, tracks scans and alerts, and installs as an
 > app. Measured on 500 popular releases: 0.4% flagged at warn, none blocked; GuardDog's
