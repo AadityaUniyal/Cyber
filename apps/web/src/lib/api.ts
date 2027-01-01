@@ -93,6 +93,14 @@ export function getScanSbom(id: string): Promise<ApiResult<Record<string, unknow
   return call(`/api/v1/scans/${encodeURIComponent(id)}/sbom`);
 }
 
+export function getScanAttestation(id: string): Promise<ApiResult<Record<string, unknown>>> {
+  return call(`/api/v1/scans/${encodeURIComponent(id)}/attestation`);
+}
+
+export function getAttestationKey(): Promise<ApiResult<{ algorithm: string; key_id: string; public_key_pem: string }>> {
+  return call(`/api/v1/attestation/key`);
+}
+
 export function getAlerts(limit = 50): Promise<ApiResult<Alert[]>> {
   return call<Alert[]>(`/api/v1/alerts?limit=${limit}`);
 }
