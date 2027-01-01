@@ -1,0 +1,88 @@
+name: Audit anchor
+
+# Records the demo's signed audit-log head in Sigstore's public transparency log (Rekor),
+# signed keylessly with this workflow's GitHub OIDC identity. Someone who can rewrite the
+# database cannot rewrite Rekor, so `packsentinel-admin verify-audit --checkpoint` against
+# an anchored checkpoint detects a rebuilt or truncated log (docs/15).
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: audit-anchor
+  cancel-in-progress: false
+
+env:
+  API_URL: https://packsentinel-api-60vm.onrender.com
+
+jobs:
+  anchor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # keyless signing: a short-lived Fulcio certificate for this workflow
+    steps:
+      - name: Fetch the signed checkpoint and the public key
+        run: |
+          # The free demo sleeps when idle; the first requests wake it.
+          for i in $(seq 1 12); do
+            curl -fsS --max-time 30 "$API_URL/readyz" >/dev/null && break
+            sleep 15
+          done
+          curl -fsS --retry 5 --retry-all-errors "$API_URL/api/v1/attestation/key" > key.json
+          jq -r .public_key_pem key.json > key.pem
+          curl -fsS --retry 5 --retry-all-errors "$API_URL/api/v1/audit/checkpoint" > checkpoint.json
+
+      - name: Check the checkpoint signature (DSSE, Ed25519)
+        run: |
+          node -e '
+          const crypto = require("crypto"), fs = require("fs");
+          const env = JSON.parse(fs.readFileSync("checkpoint.json", "utf8"));
+          const pem = fs.readFileSync("key.pem", "utf8");
+          const body = Buffer.from(env.payload, "base64");
+          const t = Buffer.from(env.payloadType);
+          const pae = Buffer.concat([Buffer.from(`DSSEv1 ${t.length} `), t,
+            Buffer.from(` ${body.length} `), body]);
+          if (!crypto.verify(null, pae, pem, Buffer.from(env.signatures[0].sig, "base64"))) {
+            console.error("checkpoint signature does not verify"); process.exit(1);
+          }
+          const s = JSON.parse(body);
+          fs.writeFileSync("head.txt", `${s.predicate.seq} ${s.subject[0].digest.sha256}\n`);
+          '
+          cat head.txt
+
+      - uses: sigstore/cosign-installer@v4
+
+      - name: Record it in Rekor
+        run: |
+          cosign sign-blob --yes --bundle checkpoint.sigstore.json checkpoint.json
+          cosign verify-blob checkpoint.json --bundle checkpoint.sigstore.json \
+            --certificate-identity "https://github.com/${GITHUB_WORKFLOW_REF}" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com
+          index=$(jq -r '.verificationMaterial.tlogEntries[0].logIndex // empty' checkpoint.sigstore.json)
+          read -r seq hash < head.txt
+          {
+            echo "### Audit head anchored"
+            echo ""
+            echo "| Field | Value |"
+            echo "|---|---|"
+            echo "| Sequence | $seq |"
+            echo "| Head hash | \`$hash\` |"
+            echo "| Signing key id | \`$(jq -r .key_id key.json)\` |"
+            echo "| Rekor log index | [$index](https://search.sigstore.dev/?logIndex=$index) |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: audit-checkpoint-${{ github.run_id }}
+          path: |
+            checkpoint.json
+            checkpoint.sigstore.json
+            key.pem
+          retention-days: 90
