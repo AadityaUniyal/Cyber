@@ -1,6 +1,6 @@
 [project]
 name = "packsentinel-eval"
-version = "1.0.0"
+version = "1.1.0"
 description = "PackSentinel evaluation harness: datasets, metrics, baselines, report (docs/11)"
 requires-python = ">=3.12"
 dependencies = [

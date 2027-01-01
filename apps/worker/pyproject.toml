@@ -1,6 +1,6 @@
 [project]
 name = "packsentinel-worker"
-version = "1.0.0"
+version = "1.1.0"
 description = "PackSentinel background workers: fetch, analyze, score"
 requires-python = ">=3.12"
 dependencies = [
