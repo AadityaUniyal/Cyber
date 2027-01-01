@@ -9,6 +9,7 @@ from typing import Any
 import yaml
 
 from packsentinel_core.domain import DEFAULT_BLOCK_THRESHOLD, DEFAULT_WARN_THRESHOLD
+from packsentinel_eval import guarddog
 from packsentinel_eval.harness import Result
 from packsentinel_eval.metrics import (
     Confusion,
@@ -143,6 +144,54 @@ def _osv_lag_section(data: dict[str, Any] | None) -> list[str]:
     return [*out, ""]
 
 
+def _guarddog_section(data: dict[str, Any] | None, results: Sequence[Result]) -> list[str]:
+    if not data:
+        return []
+    g = guarddog.summarize(data)
+    scanned = {s["id"] for s in data["samples"] if "issues" in s}
+    ours = [r for r in results if r.id in scanned and r.label is Label.BENIGN and not r.error]
+    n = len(ours)
+    warn, block = DEFAULT_WARN_THRESHOLD, DEFAULT_BLOCK_THRESHOLD
+
+    def row(name: str, flagged: int, total: int, secs: list[float]) -> str:
+        p50, p95 = percentile(secs, 50), percentile(secs, 95)
+        return (
+            f"| {name} | {flagged} of {total} | {pct(flagged / total if total else None)} "
+            f"| {p50 or 0:.3f} s | {p95 or 0:.3f} s |"
+        )
+
+    secs = sorted(r.seconds for r in ours)
+    return [
+        "## Comparison with GuardDog (baseline)",
+        "",
+        f"[GuardDog](https://github.com/DataDog/guarddog) {data['version']} (`{data['image']}`), "
+        "run offline on the same cached tarballs of the popular set. Benign packages only, "
+        "so this compares false positives and speed, not recall. Local scans get no registry "
+        "metadata, so GuardDog's metadata rules did not run; only its source rules did. "
+        "GuardDog time is one `guarddog npm scan` process per package inside its container; "
+        "PackSentinel time is the rule run for the release plus its baseline. Neither "
+        "includes download. "
+        f"GuardDog could not scan {g.errors} package(s); they are left out of both rows.",
+        "",
+        "GuardDog 3 splits its rules into `capability-*` (what the code can do, such as spawn "
+        "a process) and `threat-*` (patterns it treats as malicious), and gives each package "
+        "a risk label. Each reading is shown.",
+        "",
+        "| System | Benign flagged | FPR | p50 per package | p95 per package |",
+        "|---|---|---|---|---|",
+        row(f"PackSentinel, warn (score {warn}+)", sum(r.score >= warn for r in ours), n, secs),
+        row(f"PackSentinel, block (score {block}+)", sum(r.score >= block for r in ours), n, secs),
+        row("GuardDog, any finding", g.any_issue, g.scanned, g.seconds),
+        row("GuardDog, any `threat-*` rule", g.threat, g.scanned, g.seconds),
+        row("GuardDog, risk label above none", g.risk_flagged, g.scanned, g.seconds),
+        "",
+        "GuardDog rules that matched most often on these benign packages:",
+        "",
+        *_counter_rows(Counter(dict(g.rules.most_common(10))), "Rule"),
+        "",
+    ]
+
+
 def render(results: Sequence[Result], run: dict[str, Any], notes: dict[str, dict[str, str]]) -> str:
     malicious = [r for r in results if r.label is Label.MALICIOUS]
     benign = [r for r in results if r.label is Label.BENIGN]
@@ -267,6 +316,7 @@ def render(results: Sequence[Result], run: dict[str, Any], notes: dict[str, dict
             if malicious
             else []
         ),
+        *_guarddog_section(run.get("guarddog"), results),
         *_osv_lag_section(run.get("osv_lag")),
         "## Not measured in this run",
         "",
