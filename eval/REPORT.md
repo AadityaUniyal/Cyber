@@ -15,6 +15,7 @@
 - The ruleset was frozen (tag ruleset-v1.0) before this run and was not changed after seeing the results.
 - Scan time has a long tail: 36 of 500 releases took over 10 s and 8 over 60 s (the slowest, lucide-react, 182 s), measured on a Windows laptop. Profiling showed two causes: antivirus scanning of every extracted file (Windows only) and a quadratic size check in the extractor, since fixed. After the fix, the full analysis of lucide-react takes 6.5 s in the Linux worker image. Scores are unaffected.
 - The typosquat list is built from the same popularity ranking as this set, so meta.typosquat cannot fire on these exact names by design.
+- The GuardDog comparison times are not like for like. PackSentinel times come from the frozen run on the Windows laptop, before the extractor fix and with antivirus scanning each extracted file, which makes its long tail. GuardDog ran inside a Linux container (Docker Desktop, same laptop), which avoids both. Compare the medians, not the 95th percentiles.
 
 ## Data
 
@@ -99,6 +100,35 @@ Wall time of the rule run for one release plus its baseline, on the machine that
 | bundled toolchain | 1 |
 | legitimate installer | 1 |
 
+## Comparison with GuardDog (baseline)
+
+[GuardDog](https://github.com/DataDog/guarddog) 3.2.0 (`ghcr.io/datadog/guarddog@sha256:3dbc783f65f508b95222101cb2cd84d1d5f3e3675e42d6f1329bb9b8a99c8998`), run offline on the same cached tarballs of the popular set. Benign packages only, so this compares false positives and speed, not recall. Local scans get no registry metadata, so GuardDog's metadata rules did not run; only its source rules did. GuardDog time is one `guarddog npm scan` process per package inside its container; PackSentinel time is the rule run for the release plus its baseline. Neither includes download. GuardDog could not scan 0 package(s); they are left out of both rows.
+
+GuardDog 3 splits its rules into `capability-*` (what the code can do, such as spawn a process) and `threat-*` (patterns it treats as malicious), and gives each package a risk label. Each reading is shown.
+
+| System | Benign flagged | FPR | p50 per package | p95 per package |
+|---|---|---|---|---|
+| PackSentinel, warn (score 40+) | 2 of 500 | 0.4% | 0.536 s | 15.435 s |
+| PackSentinel, block (score 70+) | 0 of 500 | 0.0% | 0.536 s | 15.435 s |
+| GuardDog, any finding | 281 of 500 | 56.2% | 1.306 s | 2.703 s |
+| GuardDog, any `threat-*` rule | 18 of 500 | 3.6% | 1.306 s | 2.703 s |
+| GuardDog, risk label above none | 18 of 500 | 3.6% | 1.306 s | 2.703 s |
+
+GuardDog rules that matched most often on these benign packages:
+
+| Rule | Count |
+|---|---|
+| capability-network-outbound | 144 |
+| capability-process-hooks | 108 |
+| capability-process-spawn | 102 |
+| capability-filesystem-read | 61 |
+| capability-network-download | 19 |
+| capability-filesystem-delete | 17 |
+| capability-process-schedule | 11 |
+| capability-filesystem-write-executable | 10 |
+| threat-filesystem-read | 7 |
+| threat-runtime-obfuscation | 6 |
+
 ## Advisory lag: what an advisory-based scanner misses (baseline)
 
 A random sample of 1000 of the 16742 OSV `MAL-` advisories for npm first reported between 2026-01-01 to 2026-12-28 (seed 0). Lag is the time from the first affected version on npm (registry `time` field) to the earliest report in the advisory. Until then, `npm audit` and OSV-Scanner pass the package. Metadata only; no malicious code was downloaded.
@@ -122,6 +152,6 @@ Excluded: 76 with no publish time on the registry (package gone or without versi
 
 - Recall on real malware (RQ1) and real hijack pairs (RQ3 on malicious updates).
 - Dynamic analysis (the sandbox); the CI demo gate covers one fixture end to end.
-- The GuardDog baseline. (The advisory-scanner baseline is measured as advisory lag.)
+- GuardDog's recall, and its metadata rules (local scans get no registry metadata).
 - A random sample of recently published packages.
 - Cached API lookup latency and CPU cost per package.
