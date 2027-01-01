@@ -4,6 +4,7 @@ This page checks each threat in [10 · Threat Model](10-threat-model.md) against
 built. **Verified** means the control exists and a test or CI job exercises it.
 **Partial** means some of the planned control exists; the gap is named. **Open** means it is
 a known limitation. File and test names are the evidence; run them, don't trust this page.
+`tests/test_traceability.py` fails CI if a test or file named here no longer exists.
 
 Checked on 2026-12-29 at the commit that adds this file.
 
@@ -23,6 +24,9 @@ Checked on 2026-12-29 at the commit that adds this file.
 | T12 | Sandbox evasion | Open | Documented limitation (doc 10): visible TLS inspection, one install and one import. Static, diff and metadata signals do not depend on the payload running; OSV advisories catch reported cases (median report lag 2.2 days, doc 11) | Inherent to dynamic analysis |
 | T13 | Compromised dependencies | Partial | `uv.lock` and `pnpm-lock.yaml` installed with `--frozen` / `--frozen-lockfile`; Dependabot; dependency review, `pip-audit --strict` and `pnpm audit` in `security.yml` | PackSentinel does not yet gate its own `pnpm-lock.yaml` |
 | T14 | Secrets in the repo | Verified | `.gitignore`, `.env.example` only; gitleaks and Semgrep `p/secrets` in `security.yml`; GitHub push protection; tests build key-like strings at runtime | none |
+| T15 | Forged or edited verdict | Verified | `attestation.py` (DSSE, in-toto v1, SLSA Verification Summary, Ed25519 from an API-only seed); `packsentinel verify`; `test_pae_matches_the_dsse_spec_example`, `test_edited_payload_is_rejected`, `test_a_forged_signature_under_the_right_key_id_is_rejected`, `test_node_crypto_verifies_the_envelope_independently`, `test_allowed_scan_passes_and_tampering_breaks_it`, `test_tampered_verdict_is_not_verified`, `test_a_tarball_outside_the_verdict_is_not_verified` | A long-lived key, not a short-lived Sigstore certificate; no published key history |
+| T16 | Audit log rewritten and re-hashed | Verified | `audit_chain.py` checkpoints; `GET /api/v1/audit/checkpoint`; `audit-anchor.yml` records signed heads in Rekor (first entry: log index 4687627637, 2027-01-01); `test_a_rebuilt_chain_verifies_alone_but_contradicts_a_recorded_head`, `test_truncation_below_a_recorded_head_is_detected`, `test_verify_audit_checks_signed_checkpoints`, `test_audit_checkpoint_is_signed_and_matches_the_chain_head` | Changes after the latest anchor are covered only by the chain until the next daily run |
+| T17 | Build not from the claimed repository | Verified | `provenance.py` with sigstore-js (`provenance-js/verify.mjs`); rules `meta.provenance_invalid`, `meta.provenance_repo_mismatch`; `test_real_bundle_verifies_and_a_forged_signature_does_not`, `test_a_different_tarball_is_invalid`, `test_a_personal_signing_identity_is_invalid`, `test_provenance_built_from_another_repository` | Only packages that publish provenance are covered; most npm packages do not |
 
 ## Security checklist (M9)
 
