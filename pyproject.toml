@@ -86,4 +86,4 @@ disallow_untyped_calls = false
 [tool.pytest.ini_options]
 addopts = "-ra --strict-markers --import-mode=importlib"
 markers = ["integration: needs the docker compose stack (PACKSENTINEL_INTEGRATION=1)"]
-testpaths = ["packages", "apps/api", "apps/worker", "apps/cli", "eval"]
+testpaths = ["packages", "apps/api", "apps/worker", "apps/cli", "eval", "tests"]
