@@ -1,4 +1,5 @@
-"""Read npm ``package-lock.json`` files (lockfileVersion 1, 2 and 3).
+"""Read npm ``package-lock.json`` (lockfileVersion 1, 2 and 3) and pnpm ``pnpm-lock.yaml``
+(lockfileVersion 9.0, pnpm 9 and later).
 
 The lockfile says exactly which versions an install will use, so it is what a CI gate
 must check (docs/06-workflows.md, W1). Parsing happens on the CI runner; only names,
@@ -8,11 +9,14 @@ model T6). A lockfile entry that resolves somewhere else is reported, not truste
 """
 
 import json
+import re
 from collections import deque
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field, replace
 from typing import Any
 from urllib.parse import urlsplit
+
+import yaml
 
 from packsentinel_core.domain import Ecosystem
 from packsentinel_core.packages import InvalidPackageRef, PackageRef
@@ -22,7 +26,7 @@ MAX_LOCKFILE_BYTES = 50 * 1024 * 1024
 
 
 class LockfileError(ValueError):
-    """The file is not a package-lock.json this parser understands."""
+    """The file is not a lockfile this parser understands."""
 
 
 @dataclass(frozen=True)
@@ -212,3 +216,149 @@ def parse_lockfile(text: str, registry_hosts: Iterable[str] = DEFAULT_REGISTRY_H
             found[key] = replace(item, introduced_by=tuple(sorted(roots)), path=chain)
     result.packages = sorted(found.values(), key=lambda p: (p.ref.name, p.ref.version))
     return result
+
+
+# ----------------------------------------------------------------------------- pnpm
+PNPM_VERSIONS = ("9.0",)
+_PEERS = re.compile(r"\(.*\)$")  # "19.0.0(react@19.0.0)": the peer suffix pnpm adds
+
+
+def _pnpm_split(key: str) -> tuple[str, str]:
+    """ "@s/a@1.0.0(peer@2.0.0)" -> ("@s/a", "1.0.0")."""
+    base = _PEERS.sub("", key.split("(", 1)[0] if "(" in key else key)
+    at = base.rfind("@")
+    if at <= 0:
+        raise LockfileError(f"unexpected pnpm package key {key!r}")
+    return base[:at], base[at + 1 :]
+
+
+def _pnpm_target(name: str, value: Any) -> str | None:
+    """The snapshot key a dependency points at; None for workspace links and local paths."""
+    if not isinstance(value, str) or value.startswith(("link:", "file:")):
+        return None
+    if "@" in value.split("(", 1)[0].lstrip("@"):  # an alias: "string-width@4.2.3"
+        return value
+    return f"{name}@{value}"
+
+
+def _pnpm_deps(entry: Any, fields: Iterable[str]) -> list[tuple[str, str]]:
+    out: list[tuple[str, str]] = []
+    if not isinstance(entry, dict):
+        return out
+    for f in fields:
+        deps = entry.get(f)
+        if not isinstance(deps, dict):
+            continue
+        for name, value in deps.items():
+            # importers: {specifier, version}; snapshots: the version string itself
+            raw = value.get("version") if isinstance(value, dict) else value
+            target = _pnpm_target(str(name), raw)
+            if target is not None:
+                out.append((str(name), target))
+    return out
+
+
+def _pnpm_classify(
+    key: str, meta: dict[str, Any], hosts: frozenset[str]
+) -> LockedPackage | Unverifiable:
+    name, version = _pnpm_split(key)
+    raw = meta.get("resolution")
+    resolution: dict[str, Any] = raw if isinstance(raw, dict) else {}
+    tarball = resolution.get("tarball")
+    if resolution.get("type") in {"git", "directory"} or resolution.get("repo"):
+        return Unverifiable(name, str(resolution.get("repo") or version)[:200],
+                            "not installed from a registry")  # fmt: skip
+    if isinstance(tarball, str):
+        parts = urlsplit(tarball)
+        if parts.scheme not in {"https", "http"} or (parts.hostname or "").lower() not in hosts:
+            return Unverifiable(name, tarball[:200], f"resolved from {parts.hostname or tarball}")
+    try:
+        ref = PackageRef(Ecosystem.NPM, name, version)
+    except InvalidPackageRef as exc:
+        return Unverifiable(name, version, str(exc))
+    integrity = resolution.get("integrity")
+    return LockedPackage(ref, integrity if isinstance(integrity, str) else None, dev=False)
+
+
+def parse_pnpm_lockfile(
+    text: str, registry_hosts: Iterable[str] = DEFAULT_REGISTRY_HOSTS
+) -> Lockfile:
+    """pnpm lockfile v9. Packages without a tarball URL come from the registry pnpm was
+    configured with, which the lockfile does not record; they are checked against the
+    API's own allow-listed registry like every other package (threat model T6)."""
+    if len(text) > MAX_LOCKFILE_BYTES:
+        raise LockfileError("lockfile is larger than 50 MB")
+    try:
+        data = yaml.load(text, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))  # noqa: S506 - safe loader
+    except yaml.YAMLError as exc:
+        raise LockfileError(f"not valid YAML: {exc}") from exc
+    if not isinstance(data, dict) or "lockfileVersion" not in data:
+        raise LockfileError("not a pnpm-lock.yaml (no lockfileVersion)")
+    if str(data["lockfileVersion"]) not in PNPM_VERSIONS:
+        raise LockfileError(f"unsupported pnpm lockfileVersion {data['lockfileVersion']!r}")
+    hosts = frozenset(h.lower() for h in registry_hosts)
+    packages = data.get("packages") or {}
+    snapshots = data.get("snapshots") or {}
+    importers = data.get("importers") or {}
+    if not all(isinstance(x, dict) for x in (packages, snapshots, importers)):
+        raise LockfileError("malformed pnpm-lock.yaml")
+
+    prod_fields = ("dependencies", "optionalDependencies")
+    direct = [d for imp in importers.values() for d in _pnpm_deps(imp, prod_fields)]
+    direct_dev = [d for imp in importers.values() for d in _pnpm_deps(imp, ("devDependencies",))]
+
+    def children(key: str) -> list[tuple[str, str]]:
+        return _pnpm_deps(snapshots.get(key), prod_fields)
+
+    reached_by: dict[str, set[str]] = {}
+    shortest: dict[str, tuple[str, ...]] = {}
+    prod: set[str] = set()
+    for i, (dep, start) in enumerate([*direct, *direct_dev]):
+        is_prod = i < len(direct)
+        queue: deque[tuple[str, tuple[str, ...]]] = deque([(start, (dep,))])
+        seen = {start}
+        while queue:  # breadth-first: the first chain found is a shortest one
+            key, chain = queue.popleft()
+            reached_by.setdefault(key, set()).add(dep)
+            if is_prod:
+                prod.add(key)
+            if key not in shortest or len(chain) < len(shortest[key]):
+                shortest[key] = chain
+            for child_name, child in children(key):
+                if child not in seen:
+                    seen.add(child)
+                    queue.append((child, (*chain, _pnpm_split(child)[0] or child_name)))
+
+    found: dict[tuple[str, str], LockedPackage] = {}
+    result = Lockfile()
+    seen_unverifiable: set[tuple[str, str]] = set()
+    for key in snapshots or packages:
+        name, version = _pnpm_split(str(key))
+        meta = packages.get(f"{name}@{version}")
+        item = _pnpm_classify(str(key), meta if isinstance(meta, dict) else {}, hosts)
+        if isinstance(item, Unverifiable):
+            if (item.name, item.spec) not in seen_unverifiable:
+                seen_unverifiable.add((item.name, item.spec))
+                result.unverifiable.append(item)
+            continue
+        roots = reached_by.get(str(key), set())
+        chain = shortest.get(str(key), ())
+        item = replace(item, dev=str(key) not in prod)
+        previous = found.get((name, version))
+        if previous is not None:  # the same version under different peer dependencies
+            roots = roots | set(previous.introduced_by)
+            if previous.path and (not chain or len(previous.path) <= len(chain)):
+                chain = previous.path
+            item = replace(item, dev=previous.dev and item.dev)
+        found[(name, version)] = replace(item, introduced_by=tuple(sorted(roots)), path=chain)
+    result.packages = sorted(found.values(), key=lambda p: (p.ref.name, p.ref.version))
+    return result
+
+
+def parse_any_lockfile(
+    filename: str, text: str, registry_hosts: Iterable[str] = DEFAULT_REGISTRY_HOSTS
+) -> Lockfile:
+    """Pick the parser by file name: pnpm-lock.yaml, otherwise package-lock.json."""
+    if filename.endswith((".yaml", ".yml")):
+        return parse_pnpm_lockfile(text, registry_hosts)
+    return parse_lockfile(text, registry_hosts)
