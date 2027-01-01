@@ -56,6 +56,10 @@ services:
           type: keyvalue
           name: packsentinel-kv
           property: connectionString
+      # Signs scan attestations. API only: the dashboard never sees it, so a compromised
+      # dashboard cannot forge a verdict.
+      - key: PACKSENTINEL_SIGNING_SEED
+        generateValue: true
       - fromGroup: packsentinel-demo-key
 
   - type: web
