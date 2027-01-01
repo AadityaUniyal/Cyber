@@ -77,6 +77,9 @@ class Settings(BaseSettings):
     # 0 disables the check.
     osv_check_minutes: int = Field(default=60, ge=0)
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
+    # Secret that derives the Ed25519 key signing scan attestations (attestation.py).
+    # Unset: attestations are not offered. Give it to the API only, never the dashboard.
+    signing_seed: SecretStr | None = None
 
     @model_validator(mode="after")
     def _filesystem_store_needs_a_dir(self) -> "Settings":
