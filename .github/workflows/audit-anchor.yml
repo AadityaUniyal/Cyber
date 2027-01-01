@@ -57,7 +57,7 @@ jobs:
           '
           cat head.txt
 
-      - uses: sigstore/cosign-installer@v4
+      - uses: sigstore/cosign-installer@v4.1.4
 
       - name: Record it in Rekor
         run: |
