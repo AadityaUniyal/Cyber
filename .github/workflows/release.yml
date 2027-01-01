@@ -39,6 +39,7 @@ jobs:
         run: |
           uv build --package packsentinel-core --out-dir dist
           uv build --package packsentinel-cli --out-dir dist
+          rm -f dist/.gitignore # uv writes one; keep it out of the attested subjects
           cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
 
       - name: Check the built CLI runs
