@@ -1,0 +1,5301 @@
+{
+ "tool": "guarddog",
+ "version": "3.2.0",
+ "image": "ghcr.io/datadog/guarddog@sha256:3dbc783f65f508b95222101cb2cd84d1d5f3e3675e42d6f1329bb9b8a99c8998",
+ "generated_at": "2027-01-01T05:57:13+00:00",
+ "command": "guarddog npm scan <tarball> --no-sandbox --output-format json",
+ "samples": [
+  {
+   "id": "npm:semver@7.8.6",
+   "seconds": 1.398,
+   "issues": 2,
+   "rules": [
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:minimatch@11.0.28",
+   "seconds": 1.61,
+   "issues": 3,
+   "rules": [
+    "capability-process-hooks",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:ansi-styles@7.0.0",
+   "seconds": 1.384,
+   "issues": 2,
+   "rules": [
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:debug@4.4.3",
+   "seconds": 1.528,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:brace-expansion@5.1.6",
+   "seconds": 1.303,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:lru-cache@11.6.8",
+   "seconds": 2.504,
+   "issues": 5,
+   "rules": [
+    "capability-network-download",
+    "capability-network-outbound",
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:commander@15.1.0",
+   "seconds": 1.367,
+   "issues": 4,
+   "rules": [
+    "capability-network-outbound",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:ms@2.1.3",
+   "seconds": 1.186,
+   "issues": 2,
+   "rules": [
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:string-width@9.0.0",
+   "seconds": 1.417,
+   "issues": 2,
+   "rules": [
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:picomatch@4.0.7",
+   "seconds": 1.448,
+   "issues": 2,
+   "rules": [
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:strip-ansi@8.0.0",
+   "seconds": 1.452,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:ansi-regex@6.6.0",
+   "seconds": 1.396,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:supports-color@11.0.0",
+   "seconds": 1.005,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:tslib@2.9.1",
+   "seconds": 0.954,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@types/node@26.6.12",
+   "seconds": 3.163,
+   "issues": 8,
+   "rules": [
+    "capability-network-download",
+    "capability-network-outbound",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:chalk@6.0.1",
+   "seconds": 1.591,
+   "issues": 2,
+   "rules": [
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:wrap-ansi@11.0.0",
+   "seconds": 1.848,
+   "issues": 2,
+   "rules": [
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:emoji-regex@11.0.0",
+   "seconds": 1.364,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:balanced-match@5.0.2",
+   "seconds": 1.452,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:type-fest@6.0.3",
+   "seconds": 3.226,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:ajv@8.21.0",
+   "seconds": 2.6,
+   "issues": 2,
+   "rules": [
+    "capability-network-outbound",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:glob@15.0.17",
+   "seconds": 0.957,
+   "issues": 4,
+   "rules": [
+    "capability-network-outbound",
+    "capability-process-hooks",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:eslint-visitor-keys@5.0.1",
+   "seconds": 1.043,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:undici-types@8.14.1",
+   "seconds": 1.699,
+   "issues": 3,
+   "rules": [
+    "capability-network-download",
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:escape-string-regexp@5.0.0",
+   "seconds": 1.541,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:readable-stream@4.8.0",
+   "seconds": 1.501,
+   "issues": 2,
+   "rules": [
+    "capability-filesystem-read",
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:react-is@19.3.1",
+   "seconds": 1.393,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:source-map@0.8.0",
+   "seconds": 1.506,
+   "issues": 4,
+   "rules": [
+    "capability-filesystem-read",
+    "capability-network-download",
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:which@7.0.0",
+   "seconds": 1.461,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:json-schema-traverse@1.0.0",
+   "seconds": 1.193,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:entities@9.0.0",
+   "seconds": 1.602,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:p-limit@7.3.3",
+   "seconds": 1.219,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:color-name@2.1.1",
+   "seconds": 1.197,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:zod@4.6.7",
+   "seconds": 7.458,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:ignore@7.0.18",
+   "seconds": 1.441,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:color-convert@3.1.3",
+   "seconds": 1.631,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:safe-buffer@5.2.1",
+   "seconds": 1.405,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:typescript@7.1.2",
+   "seconds": 3.456,
+   "issues": 5,
+   "rules": [
+    "capability-filesystem-read",
+    "capability-network-outbound",
+    "capability-process-hooks",
+    "capability-process-schedule",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:iconv-lite@0.7.3",
+   "seconds": 1.643,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:esbuild@0.28.2",
+   "seconds": 1.507,
+   "issues": 13,
+   "rules": [
+    "capability-filesystem-delete",
+    "capability-filesystem-read",
+    "capability-filesystem-write-executable",
+    "capability-network-download",
+    "capability-network-outbound",
+    "capability-process-hooks",
+    "capability-process-spawn",
+    "threat-process-hooks"
+   ],
+   "risk_label": "suspicious",
+   "risk_score": 5.5,
+   "error": null
+  },
+  {
+   "id": "npm:yallist@5.0.0",
+   "seconds": 1.485,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:glob-parent@7.0.0",
+   "seconds": 1.332,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:find-up@8.0.0",
+   "seconds": 1.261,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:isexe@4.0.0",
+   "seconds": 1.312,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:mime-db@1.54.0",
+   "seconds": 1.369,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:postcss@8.5.35",
+   "seconds": 1.708,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:path-key@4.0.0",
+   "seconds": 1.339,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:locate-path@8.0.0",
+   "seconds": 1.479,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:p-locate@7.0.0",
+   "seconds": 1.298,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:has-flag@5.0.1",
+   "seconds": 1.36,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:ws@8.23.4",
+   "seconds": 1.592,
+   "issues": 2,
+   "rules": [
+    "capability-filesystem-read",
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:mime-types@3.0.2",
+   "seconds": 1.577,
+   "issues": 3,
+   "rules": [
+    "capability-network-outbound",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:signal-exit@4.1.0",
+   "seconds": 1.309,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:js-yaml@5.6.2",
+   "seconds": 1.497,
+   "issues": 4,
+   "rules": [
+    "capability-network-outbound",
+    "capability-process-hooks",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@babel/parser@8.1.9",
+   "seconds": 1.606,
+   "issues": 4,
+   "rules": [
+    "capability-process-spawn",
+    "threat-runtime-obfuscation"
+   ],
+   "risk_label": "low",
+   "risk_score": 4.5,
+   "error": null
+  },
+  {
+   "id": "npm:@esbuild/linux-x64@0.28.2",
+   "seconds": 1.813,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:nanoid@6.0.2",
+   "seconds": 1.176,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:magic-string@1.5.3",
+   "seconds": 1.292,
+   "issues": 2,
+   "rules": [
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:yargs-parser@22.0.1",
+   "seconds": 1.284,
+   "issues": 2,
+   "rules": [
+    "capability-network-outbound",
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:agent-base@9.0.1",
+   "seconds": 1.256,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:yargs@18.2.1",
+   "seconds": 1.462,
+   "issues": 2,
+   "rules": [
+    "capability-network-outbound",
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:https-proxy-agent@9.1.1",
+   "seconds": 1.192,
+   "issues": 2,
+   "rules": [
+    "capability-filesystem-read",
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:uuid@14.0.3",
+   "seconds": 1.625,
+   "issues": 2,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@babel/types@8.1.8",
+   "seconds": 1.682,
+   "issues": 2,
+   "rules": [
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@jridgewell/trace-mapping@0.3.31",
+   "seconds": 1.271,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:string_decoder@1.4.0",
+   "seconds": 1.143,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:argparse@3.0.5",
+   "seconds": 1.334,
+   "issues": 2,
+   "rules": [
+    "capability-filesystem-read"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:isarray@2.0.5",
+   "seconds": 1.18,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:content-type@3.1.1",
+   "seconds": 1.44,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:cliui@9.0.1",
+   "seconds": 1.331,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:js-tokens@10.0.3",
+   "seconds": 1.173,
+   "issues": 2,
+   "rules": [
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:cross-spawn@8.0.0",
+   "seconds": 1.157,
+   "issues": 3,
+   "rules": [
+    "capability-network-outbound",
+    "capability-process-hooks",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@babel/helper-validator-identifier@8.1.8",
+   "seconds": 1.241,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:is-fullwidth-code-point@5.1.0",
+   "seconds": 1.217,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@babel/code-frame@8.1.8",
+   "seconds": 1.426,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@jridgewell/sourcemap-codec@1.6.0",
+   "seconds": 1.332,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:whatwg-url@17.3.2",
+   "seconds": 1.283,
+   "issues": 3,
+   "rules": [
+    "capability-process-hooks",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:shebang-regex@4.0.0",
+   "seconds": 1.299,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:picocolors@1.1.1",
+   "seconds": 1.269,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:undici@8.14.1",
+   "seconds": 2.831,
+   "issues": 5,
+   "rules": [
+    "capability-filesystem-read",
+    "capability-network-download",
+    "capability-network-outbound",
+    "capability-process-hooks",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:webidl-conversions@8.0.1",
+   "seconds": 1.072,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:acorn@8.19.2",
+   "seconds": 1.607,
+   "issues": 4,
+   "rules": [
+    "capability-filesystem-read",
+    "capability-process-hooks",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:shebang-command@2.0.0",
+   "seconds": 1.43,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:pnpm@12.31.0",
+   "seconds": 4.783,
+   "issues": 25,
+   "rules": [
+    "capability-filesystem-delete",
+    "capability-filesystem-read",
+    "capability-filesystem-write-executable",
+    "capability-network-download",
+    "capability-network-outbound",
+    "capability-process-hooks",
+    "capability-process-spawn",
+    "threat-filesystem-read",
+    "threat-npm-preinstall-script",
+    "threat-process-hooks",
+    "threat-runtime-system-info"
+   ],
+   "risk_label": "suspicious",
+   "risk_score": 6.5,
+   "error": null
+  },
+  {
+   "id": "npm:cookie@2.0.2",
+   "seconds": 1.194,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:hasown@2.0.4",
+   "seconds": 1.289,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:tr46@7.0.0",
+   "seconds": 1.186,
+   "issues": 2,
+   "rules": [
+    "capability-filesystem-write-executable"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:detect-libc@2.1.2",
+   "seconds": 1.392,
+   "issues": 5,
+   "rules": [
+    "capability-filesystem-read",
+    "capability-network-outbound",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@babel/helper-string-parser@8.1.8",
+   "seconds": 1.101,
+   "issues": 2,
+   "rules": [
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:path-to-regexp@9.0.1",
+   "seconds": 1.175,
+   "issues": 3,
+   "rules": [
+    "capability-process-hooks",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:globals@17.15.1",
+   "seconds": 1.266,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@types/estree@1.0.11",
+   "seconds": 1.119,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:yaml@2.9.1",
+   "seconds": 2.303,
+   "issues": 4,
+   "rules": [
+    "capability-network-outbound",
+    "capability-process-spawn",
+    "threat-runtime-environment-read"
+   ],
+   "risk_label": "low",
+   "risk_score": 3.3,
+   "error": null
+  },
+  {
+   "id": "npm:json5@2.2.3",
+   "seconds": 1.609,
+   "issues": 2,
+   "rules": [
+    "capability-filesystem-read",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:minipass@7.1.3",
+   "seconds": 1.405,
+   "issues": 3,
+   "rules": [
+    "capability-filesystem-read",
+    "capability-network-outbound",
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:resolve-from@5.0.0",
+   "seconds": 1.3,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:function-bind@1.1.2",
+   "seconds": 1.233,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:pretty-format@30.5.1",
+   "seconds": 1.311,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@babel/generator@8.1.9",
+   "seconds": 1.376,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:source-map-js@1.3.0",
+   "seconds": 1.474,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:resolve@1.22.14",
+   "seconds": 1.301,
+   "issues": 4,
+   "rules": [
+    "capability-filesystem-delete",
+    "capability-filesystem-read",
+    "capability-network-outbound",
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:fast-deep-equal@3.1.5",
+   "seconds": 1.209,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:convert-source-map@2.0.0",
+   "seconds": 1.238,
+   "issues": 2,
+   "rules": [
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:tinyglobby@0.2.17",
+   "seconds": 1.727,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:es-module-lexer@3.0.6",
+   "seconds": 1.493,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:negotiator@1.1.0",
+   "seconds": 1.126,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:path-exists@5.0.0",
+   "seconds": 1.116,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:inherits@2.0.4",
+   "seconds": 1.13,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:fs-extra@11.4.1",
+   "seconds": 1.405,
+   "issues": 4,
+   "rules": [
+    "capability-filesystem-delete",
+    "capability-filesystem-read",
+    "capability-filesystem-write-executable",
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:estree-walker@3.0.3",
+   "seconds": 1.189,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:graceful-fs@4.2.12",
+   "seconds": 1.143,
+   "issues": 3,
+   "rules": [
+    "capability-filesystem-read"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@jridgewell/resolve-uri@3.1.3",
+   "seconds": 1.136,
+   "issues": 3,
+   "rules": [
+    "capability-network-outbound",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:get-intrinsic@1.3.2",
+   "seconds": 1.192,
+   "issues": 2,
+   "rules": [
+    "capability-process-hooks",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@babel/traverse@8.1.8",
+   "seconds": 1.426,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:es-errors@1.3.0",
+   "seconds": 1.207,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:fdir@6.5.0",
+   "seconds": 1.578,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@babel/runtime@8.1.8",
+   "seconds": 2.221,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:caniuse-lite@1.0.30001835",
+   "seconds": 3.648,
+   "issues": 1,
+   "rules": [
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:has-symbols@1.1.0",
+   "seconds": 1.104,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:gopd@1.2.0",
+   "seconds": 1.202,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:estraverse@5.3.0",
+   "seconds": 1.505,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:chokidar@6.0.1",
+   "seconds": 1.618,
+   "issues": 2,
+   "rules": [
+    "capability-network-outbound",
+    "capability-process-schedule"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@jridgewell/gen-mapping@0.3.13",
+   "seconds": 1.488,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:node-fetch@3.3.2",
+   "seconds": 1.159,
+   "issues": 3,
+   "rules": [
+    "capability-network-download",
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:statuses@3.0.0",
+   "seconds": 1.311,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:escalade@3.2.0",
+   "seconds": 1.133,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:punycode@2.3.1",
+   "seconds": 1.436,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:is-stream@4.0.1",
+   "seconds": 1.218,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:strip-json-comments@5.1.0",
+   "seconds": 1.229,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:get-stream@9.0.1",
+   "seconds": 1.18,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@babel/template@8.1.5",
+   "seconds": 1.199,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:readdirp@5.1.1",
+   "seconds": 1.259,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:es-define-property@1.0.1",
+   "seconds": 1.306,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:scheduler@0.28.0",
+   "seconds": 1.216,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:vite@8.4.6",
+   "seconds": 2.497,
+   "issues": 44,
+   "rules": [
+    "capability-filesystem-delete",
+    "capability-filesystem-read",
+    "capability-network-download",
+    "capability-network-outbound",
+    "capability-process-spawn",
+    "threat-filesystem-read",
+    "threat-runtime-enumeration",
+    "threat-runtime-obfuscation-base64exec",
+    "threat-runtime-obfuscation-steganography",
+    "threat-runtime-obfuscation-unicode",
+    "threat-runtime-system-info"
+   ],
+   "risk_label": "suspicious",
+   "risk_score": 5.9,
+   "error": null
+  },
+  {
+   "id": "npm:math-intrinsics@1.1.0",
+   "seconds": 1.189,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:electron-to-chromium@1.5.515",
+   "seconds": 1.172,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:get-proto@1.0.1",
+   "seconds": 1.164,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:dotenv@18.0.10",
+   "seconds": 1.213,
+   "issues": 8,
+   "rules": [
+    "capability-network-outbound",
+    "capability-process-hooks",
+    "capability-process-spawn",
+    "threat-filesystem-read"
+   ],
+   "risk_label": "low",
+   "risk_score": 3.3,
+   "error": null
+  },
+  {
+   "id": "npm:call-bind-apply-helpers@1.0.2",
+   "seconds": 1.116,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:dunder-proto@1.0.1",
+   "seconds": 1.102,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:browserslist@4.30.0",
+   "seconds": 1.304,
+   "issues": 2,
+   "rules": [
+    "capability-filesystem-read",
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:path-scurry@4.1.6",
+   "seconds": 1.355,
+   "issues": 4,
+   "rules": [
+    "capability-network-outbound",
+    "capability-process-hooks",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:yocto-queue@1.2.2",
+   "seconds": 1.049,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:node-releases@2.0.71",
+   "seconds": 1.134,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:eslint-scope@9.1.3",
+   "seconds": 1.322,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:y18n@6.0.0",
+   "seconds": 1.36,
+   "issues": 3,
+   "rules": [
+    "capability-filesystem-read",
+    "capability-network-outbound",
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@oxc-project/types@0.165.1",
+   "seconds": 1.264,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:onetime@8.0.0",
+   "seconds": 1.358,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:qs@6.17.2",
+   "seconds": 1.717,
+   "issues": 2,
+   "rules": [
+    "capability-process-hooks",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@babel/core@8.1.9",
+   "seconds": 1.444,
+   "issues": 4,
+   "rules": [
+    "capability-filesystem-read",
+    "capability-network-outbound",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:react@19.3.1",
+   "seconds": 1.486,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:jiti@2.7.0",
+   "seconds": 2.38,
+   "issues": 8,
+   "rules": [
+    "capability-filesystem-read",
+    "capability-network-outbound",
+    "capability-process-hooks",
+    "capability-process-spawn",
+    "threat-filesystem-read",
+    "threat-runtime-obfuscation"
+   ],
+   "risk_label": "suspicious",
+   "risk_score": 6.5,
+   "error": null
+  },
+  {
+   "id": "npm:update-browserslist-db@1.4.1",
+   "seconds": 1.317,
+   "issues": 2,
+   "rules": [
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:side-channel@1.1.1",
+   "seconds": 1.275,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:baseline-browser-mapping@2.11.46",
+   "seconds": 1.317,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:is-glob@4.0.3",
+   "seconds": 1.289,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@babel/helper-compilation-targets@8.1.5",
+   "seconds": 1.328,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@babel/helpers@8.1.8",
+   "seconds": 1.269,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@babel/helper-module-imports@8.1.5",
+   "seconds": 1.613,
+   "issues": 1,
+   "rules": [
+    "capability-filesystem-read"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@babel/compat-data@8.1.7",
+   "seconds": 1.454,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@babel/helper-module-transforms@8.1.8",
+   "seconds": 1.536,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:lightningcss@1.33.0",
+   "seconds": 1.358,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:camelcase@10.0.1",
+   "seconds": 1.203,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:buffer@6.0.3",
+   "seconds": 1.542,
+   "issues": 1,
+   "rules": [
+    "capability-filesystem-read"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:csstype@3.2.4",
+   "seconds": 1.817,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:parse5@8.1.1",
+   "seconds": 1.42,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:safer-buffer@2.1.2",
+   "seconds": 1.184,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:react-dom@19.3.1",
+   "seconds": 5.325,
+   "issues": 3,
+   "rules": [
+    "capability-network-outbound",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:object-inspect@1.14.0",
+   "seconds": 1.087,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@babel/helper-globals@8.1.7",
+   "seconds": 1.167,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:jsesc@3.1.0",
+   "seconds": 1.087,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:http-errors@2.0.1",
+   "seconds": 1.138,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@babel/helper-validator-option@8.1.5",
+   "seconds": 1.27,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:side-channel-list@1.0.1",
+   "seconds": 1.166,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:once@1.4.0",
+   "seconds": 1.05,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:tinyexec@1.6.0",
+   "seconds": 1.469,
+   "issues": 5,
+   "rules": [
+    "capability-network-outbound",
+    "capability-process-hooks",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:execa@10.2.1",
+   "seconds": 2.256,
+   "issues": 3,
+   "rules": [
+    "capability-network-outbound",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:jose@6.3.1",
+   "seconds": 1.844,
+   "issues": 4,
+   "rules": [
+    "capability-filesystem-read",
+    "capability-network-outbound",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:base64-js@1.5.1",
+   "seconds": 1.316,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@typescript-eslint/types@8.78.0",
+   "seconds": 1.424,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:call-bound@1.0.4",
+   "seconds": 1.456,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:encodeurl@3.0.1",
+   "seconds": 1.414,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:form-data@4.0.7",
+   "seconds": 1.342,
+   "issues": 4,
+   "rules": [
+    "capability-network-download",
+    "capability-network-outbound",
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:object-assign@4.1.1",
+   "seconds": 1.592,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:aria-query@5.3.2",
+   "seconds": 1.847,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:minimist@1.2.8",
+   "seconds": 1.475,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:has-tostringtag@1.0.2",
+   "seconds": 1.378,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@radix-ui/react-slot@1.5.6",
+   "seconds": 1.474,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:side-channel-weakmap@1.0.2",
+   "seconds": 1.179,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:accepts@1.3.9",
+   "seconds": 1.394,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@typescript-eslint/typescript-estree@8.78.0",
+   "seconds": 1.948,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@typescript-eslint/visitor-keys@8.78.0",
+   "seconds": 1.327,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@rolldown/pluginutils@1.1.2",
+   "seconds": 1.421,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:fast-uri@4.2.4",
+   "seconds": 1.461,
+   "issues": 3,
+   "rules": [
+    "capability-network-outbound",
+    "threat-filesystem-read"
+   ],
+   "risk_label": "low",
+   "risk_score": 3.3,
+   "error": null
+  },
+  {
+   "id": "npm:require-from-string@2.0.2",
+   "seconds": 1.184,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@types/react@19.3.4",
+   "seconds": 1.39,
+   "issues": 1,
+   "rules": [
+    "threat-npm-http-dependency"
+   ],
+   "risk_label": "low",
+   "risk_score": 4.9,
+   "error": null
+  },
+  {
+   "id": "npm:open@11.0.4",
+   "seconds": 1.067,
+   "issues": 2,
+   "rules": [
+    "capability-network-outbound",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:is-number@7.0.0",
+   "seconds": 1.043,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:type-is@3.0.0",
+   "seconds": 1.078,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:side-channel-map@1.0.1",
+   "seconds": 1.176,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:depd@2.0.0",
+   "seconds": 1.137,
+   "issues": 1,
+   "rules": [
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:keyv@6.2.0",
+   "seconds": 1.246,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:is-core-module@2.19.0",
+   "seconds": 1.083,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:content-disposition@3.1.0",
+   "seconds": 1.081,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:finalhandler@2.1.1",
+   "seconds": 1.046,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:fill-range@7.1.1",
+   "seconds": 1.113,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:espree@11.2.0",
+   "seconds": 1.161,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:util-deprecate@1.0.2",
+   "seconds": 1.161,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:lightningcss-linux-x64-gnu@1.33.0",
+   "seconds": 1.762,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:get-caller-file@2.0.5",
+   "seconds": 1.318,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:ini@7.0.0",
+   "seconds": 1.153,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:universalify@2.0.1",
+   "seconds": 1.145,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@opentelemetry/core@3.2.0",
+   "seconds": 1.914,
+   "issues": 3,
+   "rules": [
+    "capability-network-outbound",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:braces@3.0.3",
+   "seconds": 1.224,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:on-finished@2.4.2",
+   "seconds": 1.166,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@babel/helper-plugin-utils@8.1.5",
+   "seconds": 1.058,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@jridgewell/remapping@2.3.5",
+   "seconds": 1.212,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@typescript-eslint/scope-manager@8.78.0",
+   "seconds": 2.177,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:npm-run-path@6.0.0",
+   "seconds": 1.198,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:fresh@3.0.0",
+   "seconds": 1.194,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:send@1.2.1",
+   "seconds": 1.152,
+   "issues": 2,
+   "rules": [
+    "capability-filesystem-read",
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:to-regex-range@5.0.1",
+   "seconds": 1.218,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:serve-static@2.2.1",
+   "seconds": 1.152,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:es-set-tostringtag@2.1.0",
+   "seconds": 1.295,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:media-typer@2.0.0",
+   "seconds": 1.33,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:raw-body@4.0.0",
+   "seconds": 1.281,
+   "issues": 2,
+   "rules": [
+    "capability-filesystem-read",
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:chai@6.3.0",
+   "seconds": 1.353,
+   "issues": 2,
+   "rules": [
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:mime@4.1.2",
+   "seconds": 1.054,
+   "issues": 2,
+   "rules": [
+    "capability-filesystem-read",
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:fast-json-stable-stringify@2.1.0",
+   "seconds": 1.073,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@vitest/spy@5.1.2",
+   "seconds": 1.155,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:human-signals@8.0.1",
+   "seconds": 1.152,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:rimraf@6.1.6",
+   "seconds": 1.649,
+   "issues": 3,
+   "rules": [
+    "capability-filesystem-delete",
+    "capability-network-outbound",
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:ipaddr.js@2.5.0",
+   "seconds": 1.222,
+   "issues": 2,
+   "rules": [
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:strip-bom@5.0.0",
+   "seconds": 1.165,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:micromatch@4.0.8",
+   "seconds": 1.161,
+   "issues": 2,
+   "rules": [
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:whatwg-mimetype@7.0.1",
+   "seconds": 1.238,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@radix-ui/react-primitive@2.2.6",
+   "seconds": 1.165,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:flatted@3.6.1",
+   "seconds": 1.166,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:gensync@1.0.0-beta.2",
+   "seconds": 1.297,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:cookie-signature@1.2.2",
+   "seconds": 1.213,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:is-wsl@3.1.1",
+   "seconds": 1.099,
+   "issues": 1,
+   "rules": [
+    "capability-filesystem-read"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@eslint-community/eslint-utils@4.10.1",
+   "seconds": 1.336,
+   "issues": 2,
+   "rules": [
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:esutils@2.0.3",
+   "seconds": 1.116,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:fast-glob@3.3.3",
+   "seconds": 1.374,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:uri-js@4.4.1",
+   "seconds": 1.36,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:eslint@10.17.0",
+   "seconds": 3.749,
+   "issues": 7,
+   "rules": [
+    "capability-filesystem-delete",
+    "capability-filesystem-read",
+    "capability-network-outbound",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:imurmurhash@0.1.4",
+   "seconds": 1.325,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:http-proxy-agent@9.1.1",
+   "seconds": 0.994,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@smithy/types@4.22.0",
+   "seconds": 2.177,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:pathe@2.0.3",
+   "seconds": 1.24,
+   "issues": 3,
+   "rules": [
+    "capability-network-outbound",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:file-entry-cache@11.1.7",
+   "seconds": 1.192,
+   "issues": 2,
+   "rules": [
+    "capability-filesystem-read",
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:body-parser@2.4.0",
+   "seconds": 1.139,
+   "issues": 2,
+   "rules": [
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:ajv-formats@3.0.1",
+   "seconds": 1.232,
+   "issues": 2,
+   "rules": [
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:eventemitter3@5.0.4",
+   "seconds": 1.448,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@types/react-dom@19.3.0",
+   "seconds": 1.243,
+   "issues": 1,
+   "rules": [
+    "threat-npm-http-dependency"
+   ],
+   "risk_label": "low",
+   "risk_score": 4.9,
+   "error": null
+  },
+  {
+   "id": "npm:@typescript-eslint/utils@8.78.0",
+   "seconds": 1.434,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:lodash@4.18.1",
+   "seconds": 5.973,
+   "issues": 3,
+   "rules": [
+    "capability-network-outbound",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:flat-cache@6.1.25",
+   "seconds": 1.028,
+   "issues": 4,
+   "rules": [
+    "capability-filesystem-delete",
+    "capability-filesystem-read",
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:is-docker@4.0.0",
+   "seconds": 1.197,
+   "issues": 1,
+   "rules": [
+    "capability-filesystem-read"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:std-env@4.3.0",
+   "seconds": 1.335,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:ci-info@4.5.0",
+   "seconds": 1.16,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:bytes@3.1.2",
+   "seconds": 1.323,
+   "issues": 2,
+   "rules": [
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:express@5.3.0",
+   "seconds": 1.378,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:setprototypeof@1.2.0",
+   "seconds": 1.243,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:range-parser@2.0.0",
+   "seconds": 1.053,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:diff@10.0.1",
+   "seconds": 1.871,
+   "issues": 2,
+   "rules": [
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@types/json-schema@7.0.15",
+   "seconds": 1.239,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@standard-schema/spec@1.1.0",
+   "seconds": 1.204,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:dom-accessibility-api@0.7.1",
+   "seconds": 1.382,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:callsites@4.2.0",
+   "seconds": 1.08,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:enhanced-resolve@5.27.3",
+   "seconds": 1.506,
+   "issues": 5,
+   "rules": [
+    "capability-filesystem-read",
+    "capability-network-outbound",
+    "capability-process-hooks",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:pako@3.0.3",
+   "seconds": 1.372,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:tough-cookie@6.1.1",
+   "seconds": 1.129,
+   "issues": 4,
+   "rules": [
+    "capability-network-outbound",
+    "capability-process-hooks",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:playwright-core@1.66.1",
+   "seconds": 7.136,
+   "issues": 73,
+   "rules": [
+    "capability-filesystem-browser",
+    "capability-filesystem-delete",
+    "capability-filesystem-read",
+    "capability-filesystem-write-executable",
+    "capability-network-download",
+    "capability-network-outbound",
+    "capability-process-schedule",
+    "capability-process-spawn",
+    "threat-filesystem-autostart",
+    "threat-filesystem-read",
+    "threat-process-download-exec",
+    "threat-process-spawn-silent",
+    "threat-runtime-enumeration",
+    "threat-runtime-environment-read",
+    "threat-runtime-obfuscation",
+    "threat-runtime-obfuscation-base64exec",
+    "threat-runtime-obfuscation-steganography"
+   ],
+   "risk_label": "high_risk",
+   "risk_score": 7.3,
+   "error": null
+  },
+  {
+   "id": "npm:esquery@1.7.0",
+   "seconds": 1.393,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:supports-preserve-symlinks-flag@1.0.0",
+   "seconds": 1.113,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:require-directory@2.1.1",
+   "seconds": 1.083,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:concat-map@0.0.2",
+   "seconds": 1.096,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:path-parse@1.0.7",
+   "seconds": 1.047,
+   "issues": 2,
+   "rules": [
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:tapable@2.3.6",
+   "seconds": 1.134,
+   "issues": 2,
+   "rules": [
+    "capability-network-outbound",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:levn@0.4.1",
+   "seconds": 1.181,
+   "issues": 2,
+   "rules": [
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:type-check@0.4.0",
+   "seconds": 1.362,
+   "issues": 1,
+   "rules": [
+    "capability-network-download"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:esrecurse@4.3.0",
+   "seconds": 1.445,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@jest/types@30.5.1",
+   "seconds": 1.299,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:parse-json@8.3.0",
+   "seconds": 1.23,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:optionator@0.9.4",
+   "seconds": 1.139,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:natural-compare@1.4.0",
+   "seconds": 1.102,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:toidentifier@1.0.1",
+   "seconds": 1.175,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:fast-levenshtein@3.0.0",
+   "seconds": 1.087,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:strip-final-newline@4.0.0",
+   "seconds": 1.57,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:merge-descriptors@2.0.0",
+   "seconds": 1.324,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:jsonfile@6.2.1",
+   "seconds": 1.357,
+   "issues": 1,
+   "rules": [
+    "capability-filesystem-read"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:prelude-ls@1.2.1",
+   "seconds": 1.366,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:import-fresh@4.0.1",
+   "seconds": 1.571,
+   "issues": 2,
+   "rules": [
+    "capability-filesystem-read",
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:source-map-support@0.5.21",
+   "seconds": 1.411,
+   "issues": 4,
+   "rules": [
+    "capability-filesystem-read",
+    "capability-network-outbound",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:vitest@5.1.2",
+   "seconds": 3.433,
+   "issues": 17,
+   "rules": [
+    "capability-filesystem-delete",
+    "capability-filesystem-read",
+    "capability-network-download",
+    "capability-network-outbound",
+    "capability-process-schedule",
+    "capability-process-spawn",
+    "threat-filesystem-read"
+   ],
+   "risk_label": "low",
+   "risk_score": 4.9,
+   "error": null
+  },
+  {
+   "id": "npm:prettier@3.10.3",
+   "seconds": 7.844,
+   "issues": 10,
+   "rules": [
+    "capability-filesystem-delete",
+    "capability-filesystem-read",
+    "capability-filesystem-write-executable",
+    "capability-network-outbound",
+    "capability-process-schedule",
+    "capability-process-spawn",
+    "threat-runtime-obfuscation"
+   ],
+   "risk_label": "low",
+   "risk_score": 4.5,
+   "error": null
+  },
+  {
+   "id": "npm:is-plain-obj@4.1.0",
+   "seconds": 1.316,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:fastq@1.20.5",
+   "seconds": 1.187,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@radix-ui/react-compose-refs@1.1.7",
+   "seconds": 1.351,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:es-object-atoms@1.1.2",
+   "seconds": 1.324,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@aws-sdk/types@3.975.2",
+   "seconds": 1.842,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:deep-is@0.1.4",
+   "seconds": 1.196,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@eslint-community/regexpp@4.12.4",
+   "seconds": 1.502,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:postcss-selector-parser@7.2.1",
+   "seconds": 1.381,
+   "issues": 3,
+   "rules": [
+    "capability-network-outbound",
+    "capability-process-hooks",
+    "threat-npm-http-dependency"
+   ],
+   "risk_label": "low",
+   "risk_score": 4.9,
+   "error": null
+  },
+  {
+   "id": "npm:@vitest/mocker@5.1.2",
+   "seconds": 1.39,
+   "issues": 5,
+   "rules": [
+    "capability-network-download",
+    "capability-network-outbound",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:acorn-jsx@5.3.2",
+   "seconds": 1.33,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:escape-html@1.0.3",
+   "seconds": 1.337,
+   "issues": 2,
+   "rules": [
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@vitest/pretty-format@5.1.2",
+   "seconds": 1.38,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@typescript-eslint/parser@8.78.0",
+   "seconds": 1.451,
+   "issues": 2,
+   "rules": [
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:mdn-data@2.39.0",
+   "seconds": 1.28,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:word-wrap@1.2.5",
+   "seconds": 1.283,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:tailwindcss@4.3.5",
+   "seconds": 1.824,
+   "issues": 3,
+   "rules": [
+    "capability-network-outbound",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:tinyrainbow@3.2.1",
+   "seconds": 1.419,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@vitest/utils@5.1.2",
+   "seconds": 1.546,
+   "issues": 4,
+   "rules": [
+    "capability-filesystem-read",
+    "capability-network-outbound",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@eslint/js@10.0.1",
+   "seconds": 1.372,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:json-stable-stringify-without-jsonify@1.0.1",
+   "seconds": 1.321,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@opentelemetry/resources@3.2.0",
+   "seconds": 1.693,
+   "issues": 3,
+   "rules": [
+    "capability-network-outbound",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:reusify@1.1.0",
+   "seconds": 1.392,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@typescript-eslint/tsconfig-utils@8.78.0",
+   "seconds": 1.498,
+   "issues": 2,
+   "rules": [
+    "capability-filesystem-read",
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:assertion-error@2.0.1",
+   "seconds": 1.157,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:make-dir@5.1.0",
+   "seconds": 1.156,
+   "issues": 2,
+   "rules": [
+    "capability-filesystem-write-executable",
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:normalize-path@3.0.0",
+   "seconds": 1.114,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@typescript-eslint/type-utils@8.78.0",
+   "seconds": 1.356,
+   "issues": 2,
+   "rules": [
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@humanwhocodes/module-importer@1.0.1",
+   "seconds": 1.251,
+   "issues": 2,
+   "rules": [
+    "capability-network-outbound",
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@jest/schemas@30.5.0",
+   "seconds": 1.117,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:is-unicode-supported@2.1.0",
+   "seconds": 1.137,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:is-extglob@2.1.1",
+   "seconds": 1.1,
+   "issues": 2,
+   "rules": [
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:etag@2.0.0",
+   "seconds": 1.228,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:ee-first@1.1.1",
+   "seconds": 1.286,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:css-tree@3.2.1",
+   "seconds": 2.42,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:restore-cursor@5.1.0",
+   "seconds": 1.517,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:parent-module@3.2.0",
+   "seconds": 1.401,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:playwright@1.66.1",
+   "seconds": 4.557,
+   "issues": 19,
+   "rules": [
+    "capability-filesystem-delete",
+    "capability-filesystem-read",
+    "capability-network-outbound",
+    "capability-process-schedule",
+    "capability-process-spawn",
+    "threat-process-memory",
+    "threat-runtime-obfuscation",
+    "threat-runtime-obfuscation-steganography"
+   ],
+   "risk_label": "suspicious",
+   "risk_score": 6.7,
+   "error": null
+  },
+  {
+   "id": "npm:@opentelemetry/api-logs@0.223.0",
+   "seconds": 1.401,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:cosmiconfig@10.0.1",
+   "seconds": 1.272,
+   "issues": 3,
+   "rules": [
+    "capability-network-outbound",
+    "capability-process-hooks",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@typescript-eslint/eslint-plugin@8.78.0",
+   "seconds": 4.084,
+   "issues": 1,
+   "rules": [
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@typescript-eslint/project-service@8.78.0",
+   "seconds": 1.115,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:unpipe@1.0.0",
+   "seconds": 1.063,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:ansi-escapes@7.3.0",
+   "seconds": 1.07,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:obug@3.0.0",
+   "seconds": 1.094,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:asynckit@0.5.0",
+   "seconds": 1.109,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:combined-stream@1.0.8",
+   "seconds": 1.458,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:slash@5.1.0",
+   "seconds": 1.437,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:cli-cursor@5.0.0",
+   "seconds": 1.352,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:ieee754@1.2.1",
+   "seconds": 1.105,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@nodelib/fs.walk@3.0.1",
+   "seconds": 1.256,
+   "issues": 1,
+   "rules": [
+    "capability-filesystem-read"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@nodelib/fs.scandir@4.0.1",
+   "seconds": 1.33,
+   "issues": 1,
+   "rules": [
+    "capability-filesystem-read"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:delayed-stream@1.0.0",
+   "seconds": 1.301,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:clsx@2.1.1",
+   "seconds": 1.081,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@nodelib/fs.stat@4.0.0",
+   "seconds": 1.454,
+   "issues": 1,
+   "rules": [
+    "capability-filesystem-read"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@eslint/core@1.2.1",
+   "seconds": 1.267,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:run-parallel@1.2.0",
+   "seconds": 1.307,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:domutils@4.1.2",
+   "seconds": 1.339,
+   "issues": 2,
+   "rules": [
+    "capability-network-download",
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:parseurl@1.3.3",
+   "seconds": 1.078,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:is-arrayish@0.3.4",
+   "seconds": 1.084,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:kleur@4.1.5",
+   "seconds": 1.05,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:vary@2.0.0",
+   "seconds": 1.218,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:wrappy@1.0.2",
+   "seconds": 1.066,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@types/unist@3.0.3",
+   "seconds": 1.649,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:jest-worker@30.5.1",
+   "seconds": 1.424,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:lines-and-columns@2.0.4",
+   "seconds": 1.183,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:rolldown@1.6.0",
+   "seconds": 1.945,
+   "issues": 6,
+   "rules": [
+    "capability-filesystem-delete",
+    "capability-filesystem-read",
+    "capability-network-download",
+    "capability-network-outbound",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:dequal@2.0.3",
+   "seconds": 1.422,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:queue-microtask@1.2.3",
+   "seconds": 1.202,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:domhandler@6.0.1",
+   "seconds": 1.502,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:proxy-addr@2.0.8",
+   "seconds": 1.136,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:expect-type@1.4.0",
+   "seconds": 1.184,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:merge2@1.4.1",
+   "seconds": 1.147,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:sharp@0.35.6",
+   "seconds": 1.422,
+   "issues": 2,
+   "rules": [
+    "capability-network-outbound",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:retry@0.13.1",
+   "seconds": 1.299,
+   "issues": 2,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@types/chai@5.2.3",
+   "seconds": 1.248,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:mkdirp@3.0.1",
+   "seconds": 1.532,
+   "issues": 3,
+   "rules": [
+    "capability-filesystem-write-executable",
+    "capability-network-outbound",
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:tinybench@6.2.6",
+   "seconds": 1.419,
+   "issues": 1,
+   "rules": [
+    "capability-process-schedule"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:saxes@6.0.0",
+   "seconds": 1.279,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:fflate@0.8.4",
+   "seconds": 1.812,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@sinclair/typebox@0.34.52",
+   "seconds": 5.632,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:call-bind@1.0.9",
+   "seconds": 1.364,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:proxy-from-env@2.1.0",
+   "seconds": 1.476,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:dom-serializer@3.2.0",
+   "seconds": 1.657,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:get-tsconfig@4.14.8",
+   "seconds": 1.541,
+   "issues": 3,
+   "rules": [
+    "capability-network-outbound",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:buffer-from@1.1.2",
+   "seconds": 1.405,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:define-lazy-prop@3.0.0",
+   "seconds": 1.357,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:rollup@5.2.1",
+   "seconds": 3.199,
+   "issues": 6,
+   "rules": [
+    "capability-filesystem-delete",
+    "capability-filesystem-read",
+    "capability-network-outbound",
+    "capability-process-hooks",
+    "capability-process-schedule",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:has-property-descriptors@1.0.2",
+   "seconds": 1.28,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:forwarded@0.2.0",
+   "seconds": 1.234,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@humanwhocodes/retry@0.4.3",
+   "seconds": 1.422,
+   "issues": 2,
+   "rules": [
+    "capability-network-outbound",
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@radix-ui/react-context@1.3.2",
+   "seconds": 1.436,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:jsdom@31.3.0",
+   "seconds": 7.828,
+   "issues": 4,
+   "rules": [
+    "capability-filesystem-read",
+    "capability-network-outbound",
+    "capability-process-hooks",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:loose-envify@1.4.0",
+   "seconds": 1.329,
+   "issues": 1,
+   "rules": [
+    "capability-filesystem-read"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@eslint/plugin-kit@0.7.3",
+   "seconds": 1.262,
+   "issues": 2,
+   "rules": [
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@aws-sdk/token-providers@3.1197.0",
+   "seconds": 1.582,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:doctrine@3.0.0",
+   "seconds": 1.683,
+   "issues": 2,
+   "rules": [
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@aws-sdk/core@3.982.2",
+   "seconds": 2.742,
+   "issues": 3,
+   "rules": [
+    "capability-filesystem-read",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:tsconfig-paths@4.2.0",
+   "seconds": 1.748,
+   "issues": 2,
+   "rules": [
+    "capability-filesystem-read",
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:cjs-module-lexer@2.3.0",
+   "seconds": 1.542,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@eslint/config-array@0.23.7",
+   "seconds": 1.742,
+   "issues": 3,
+   "rules": [
+    "capability-network-outbound",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:gaxios@8.4.0",
+   "seconds": 1.875,
+   "issues": 5,
+   "rules": [
+    "capability-network-download",
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:define-data-property@1.1.4",
+   "seconds": 1.794,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:tldts-core@7.6.10",
+   "seconds": 1.846,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:json-parse-even-better-errors@6.0.0",
+   "seconds": 1.311,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@eslint/config-helpers@0.7.0",
+   "seconds": 2.12,
+   "issues": 1,
+   "rules": [
+    "capability-filesystem-read"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@opentelemetry/semantic-conventions@1.45.0",
+   "seconds": 3.541,
+   "issues": 1,
+   "rules": [
+    "capability-process-schedule"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:html-encoding-sniffer@7.0.0",
+   "seconds": 1.323,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:jest-util@30.5.1",
+   "seconds": 1.294,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@eslint/object-schema@3.0.5",
+   "seconds": 1.241,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:extend@3.0.2",
+   "seconds": 1.416,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:ts-api-utils@2.5.1",
+   "seconds": 1.752,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@humanfs/node@0.17.0",
+   "seconds": 1.69,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:tar-stream@3.3.0",
+   "seconds": 1.376,
+   "issues": 2,
+   "rules": [
+    "capability-filesystem-write-executable",
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:json-buffer@3.0.1",
+   "seconds": 1.249,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:data-urls@9.0.1",
+   "seconds": 1.49,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:which-typed-array@1.1.24",
+   "seconds": 1.379,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:object-keys@1.1.1",
+   "seconds": 1.246,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:lodash.merge@4.6.2",
+   "seconds": 1.231,
+   "issues": 2,
+   "rules": [
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@eslint/eslintrc@3.3.7",
+   "seconds": 1.597,
+   "issues": 5,
+   "rules": [
+    "capability-filesystem-read",
+    "capability-network-outbound",
+    "capability-process-hooks",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@smithy/node-http-handler@4.14.2",
+   "seconds": 1.251,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@radix-ui/primitive@1.2.6",
+   "seconds": 1.148,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:log-symbols@7.0.1",
+   "seconds": 1.103,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:esprima@4.0.1",
+   "seconds": 1.285,
+   "issues": 3,
+   "rules": [
+    "capability-filesystem-read",
+    "threat-runtime-obfuscation"
+   ],
+   "risk_label": "low",
+   "risk_score": 4.5,
+   "error": null
+  },
+  {
+   "id": "npm:@vitest/expect@5.1.2",
+   "seconds": 1.169,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:use-sync-external-store@1.7.0",
+   "seconds": 1.152,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:end-of-stream@1.4.5",
+   "seconds": 1.072,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@opentelemetry/api@1.10.0",
+   "seconds": 2.064,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@rolldown/binding-linux-x64-gnu@1.6.0",
+   "seconds": 2.724,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:indent-string@6.0.0",
+   "seconds": 1.088,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:tldts@7.6.10",
+   "seconds": 1.687,
+   "issues": 8,
+   "rules": [
+    "capability-process-hooks",
+    "threat-process-memory",
+    "threat-runtime-obfuscation-unicode"
+   ],
+   "risk_label": "low",
+   "risk_score": 4.9,
+   "error": null
+  },
+  {
+   "id": "npm:d3-array@3.2.5",
+   "seconds": 1.154,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:define-properties@1.2.1",
+   "seconds": 1.079,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@smithy/core@3.44.0",
+   "seconds": 6.384,
+   "issues": 4,
+   "rules": [
+    "capability-filesystem-read",
+    "capability-network-outbound",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:chownr@3.0.0",
+   "seconds": 1.246,
+   "issues": 2,
+   "rules": [
+    "capability-network-outbound",
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:slice-ansi@10.0.1",
+   "seconds": 1.197,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@noble/hashes@2.5.1",
+   "seconds": 1.763,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:domelementtype@3.0.0",
+   "seconds": 1.087,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@humanfs/core@0.20.0",
+   "seconds": 1.282,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@aws-sdk/credential-provider-web-identity@3.973.2",
+   "seconds": 1.157,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:set-function-length@1.2.2",
+   "seconds": 1.135,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@swc/helpers@0.5.24",
+   "seconds": 2.788,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:core-util-is@1.0.3",
+   "seconds": 1.361,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:split2@4.2.0",
+   "seconds": 1.287,
+   "issues": 1,
+   "rules": [
+    "capability-filesystem-read"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@aws-sdk/credential-provider-node@3.973.2",
+   "seconds": 1.33,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@radix-ui/react-use-layout-effect@1.1.8",
+   "seconds": 1.354,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:anymatch@3.1.3",
+   "seconds": 1.266,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:is-regex@1.2.1",
+   "seconds": 1.419,
+   "issues": 3,
+   "rules": [
+    "capability-process-hooks",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:p-try@3.0.0",
+   "seconds": 1.327,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@img/sharp-libvips-linux-x64@1.3.5",
+   "seconds": 2.095,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:rxjs@7.8.2",
+   "seconds": 7.498,
+   "issues": 5,
+   "rules": [
+    "capability-filesystem-read",
+    "capability-network-download",
+    "capability-network-outbound",
+    "capability-process-schedule"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:xmlchars@2.2.0",
+   "seconds": 1.397,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@floating-ui/dom@1.8.1",
+   "seconds": 0.81,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:xml-name-validator@5.0.0",
+   "seconds": 0.672,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@opentelemetry/instrumentation@0.303.0",
+   "seconds": 0.868,
+   "issues": 2,
+   "rules": [
+    "capability-filesystem-read",
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:for-each@0.3.5",
+   "seconds": 0.595,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:schema-utils@4.8.8",
+   "seconds": 0.74,
+   "issues": 5,
+   "rules": [
+    "capability-filesystem-read",
+    "capability-network-outbound",
+    "capability-process-hooks",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:gcp-metadata@9.3.0",
+   "seconds": 0.911,
+   "issues": 1,
+   "rules": [
+    "threat-runtime-environment-read"
+   ],
+   "risk_label": "low",
+   "risk_score": 3.3,
+   "error": null
+  },
+  {
+   "id": "npm:w3c-xmlserializer@6.0.0",
+   "seconds": 1.168,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@floating-ui/core@1.8.1",
+   "seconds": 1.734,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@img/sharp-linux-x64@0.35.6",
+   "seconds": 1.294,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:available-typed-arrays@1.0.7",
+   "seconds": 1.31,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@aws-sdk/credential-provider-env@3.972.91",
+   "seconds": 1.221,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:is-typed-array@1.1.15",
+   "seconds": 1.285,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:resolve-pkg-maps@1.0.0",
+   "seconds": 1.229,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:async@3.2.6",
+   "seconds": 1.901,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@radix-ui/react-use-controllable-state@1.3.6",
+   "seconds": 1.169,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:htmlparser2@12.0.0",
+   "seconds": 1.248,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:tsx@4.23.16",
+   "seconds": 1.397,
+   "issues": 5,
+   "rules": [
+    "capability-filesystem-delete",
+    "capability-network-outbound",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:env-paths@4.0.0",
+   "seconds": 1.171,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@img/colour@1.1.0",
+   "seconds": 1.135,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:decimal.js@10.6.0",
+   "seconds": 1.213,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:why-is-node-running@3.2.3",
+   "seconds": 1.191,
+   "issues": 1,
+   "rules": [
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:possible-typed-array-names@1.1.0",
+   "seconds": 1.115,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:is-callable@1.2.7",
+   "seconds": 1.226,
+   "issues": 1,
+   "rules": [
+    "capability-process-hooks"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:write-file-atomic@8.0.0",
+   "seconds": 1.117,
+   "issues": 3,
+   "rules": [
+    "capability-filesystem-delete",
+    "capability-filesystem-write-executable",
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:mimic-fn@5.0.0",
+   "seconds": 1.093,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:axios@1.23.0",
+   "seconds": 2.233,
+   "issues": 6,
+   "rules": [
+    "capability-filesystem-read",
+    "capability-network-outbound",
+    "capability-process-hooks",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@aws-sdk/credential-provider-ini@3.974.2",
+   "seconds": 1.228,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@floating-ui/utils@0.2.13",
+   "seconds": 1.192,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@aws-sdk/nested-clients@3.998.10",
+   "seconds": 2.702,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:is-promise@4.0.0",
+   "seconds": 1.188,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:google-auth-library@11.4.1",
+   "seconds": 1.698,
+   "issues": 5,
+   "rules": [
+    "capability-filesystem-read",
+    "capability-network-download",
+    "capability-network-outbound",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:follow-redirects@1.16.3",
+   "seconds": 1.091,
+   "issues": 2,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@smithy/signature-v4@5.8.0",
+   "seconds": 1.264,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:sprintf-js@1.1.3",
+   "seconds": 1.153,
+   "issues": 2,
+   "rules": [
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:xtend@4.0.2",
+   "seconds": 1.149,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@vitejs/plugin-react@6.4.0",
+   "seconds": 1.354,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:merge-stream@2.0.0",
+   "seconds": 1.126,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:data-uri-to-buffer@8.0.1",
+   "seconds": 1.149,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@aws-sdk/credential-provider-sso@3.974.2",
+   "seconds": 1.513,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:kind-of@6.0.3",
+   "seconds": 1.165,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@emnapi/runtime@1.11.3",
+   "seconds": 1.357,
+   "issues": 3,
+   "rules": [
+    "capability-filesystem-delete",
+    "capability-network-outbound",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@smithy/fetch-http-handler@5.8.1",
+   "seconds": 1.114,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:lucide-react@1.96.0",
+   "seconds": 20.445,
+   "issues": 1,
+   "rules": [
+    "capability-process-schedule"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:@smithy/util-utf8@4.5.2",
+   "seconds": 1.204,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:hosted-git-info@10.1.1",
+   "seconds": 1.327,
+   "issues": 2,
+   "rules": [
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:mute-stream@4.0.0",
+   "seconds": 1.291,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:ip-address@10.7.8",
+   "seconds": 1.253,
+   "issues": 4,
+   "rules": [
+    "capability-process-hooks",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:strip-indent@4.1.1",
+   "seconds": 1.116,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:deepmerge@4.3.1",
+   "seconds": 1.103,
+   "issues": 1,
+   "rules": [
+    "capability-network-outbound"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:jackspeak@4.2.3",
+   "seconds": 1.273,
+   "issues": 3,
+   "rules": [
+    "capability-process-hooks",
+    "capability-process-spawn"
+   ],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  },
+  {
+   "id": "npm:get-east-asian-width@1.7.0",
+   "seconds": 1.221,
+   "issues": 0,
+   "rules": [],
+   "risk_label": "no_risks_detected",
+   "risk_score": 0.0,
+   "error": null
+  }
+ ]
+}
