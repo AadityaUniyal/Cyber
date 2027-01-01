@@ -1,0 +1,81 @@
+name: Self gate
+
+# PackSentinel gates its own dashboard's production dependencies: the real stack starts in
+# the job, analyzes every package apps/web/pnpm-lock.yaml ships from registry.npmjs.org,
+# signs the verdict, and the verdict is verified offline before the job passes. A block
+# fails the check (threat model T13).
+
+on:
+  pull_request:
+    paths: ["apps/web/pnpm-lock.yaml", ".github/workflows/self-gate.yml"]
+  push:
+    branches: [main]
+    paths: ["apps/web/pnpm-lock.yaml", ".github/workflows/self-gate.yml"]
+  schedule:
+    - cron: "41 4 * * 1" # weekly: a dependency can be reported malicious after it was locked
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write # to post the result comment
+
+concurrency:
+  group: self-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: Gate apps/web dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Start PackSentinel with a throwaway signing key
+        run: |
+          seed=$(openssl rand -hex 32)
+          echo "::add-mask::$seed"
+          cat > "$RUNNER_TEMP/compose.signing.yaml" <<EOF
+          services:
+            api:
+              environment:
+                PACKSENTINEL_SIGNING_SEED: "$seed"
+          EOF
+          docker compose -f compose.yaml -f "$RUNNER_TEMP/compose.signing.yaml" up -d --build api worker
+          for _ in $(seq 1 60); do
+            curl -fsS http://localhost:8000/healthz > /dev/null && exit 0
+            sleep 3
+          done
+          echo "::error::API did not become ready"; exit 1
+
+      - name: Scan apps/web/pnpm-lock.yaml
+        uses: ./action
+        with:
+          api-url: http://localhost:8000
+          lockfile: apps/web/pnpm-lock.yaml
+          prod-only: "true"
+          timeout: "1200"
+          attestation: verdict.intoto.json
+
+      - name: Verify the signed verdict offline
+        if: always()
+        run: |
+          curl -fsS http://localhost:8000/api/v1/attestation/key |
+            python3 -c 'import json,sys; print(json.load(sys.stdin)["public_key_pem"], end="")' > key.pem
+          # Exit 0 passed, 2 failed: both are valid signatures. Only 3 (not verified) fails here.
+          code=0; packsentinel verify verdict.intoto.json --key key.pem || code=$?
+          [[ "$code" != "3" ]]
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: self-gate-verdict-${{ github.run_id }}
+          path: |
+            verdict.intoto.json
+            key.pem
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Worker logs on failure
+        if: failure()
+        run: docker compose logs --tail 200 worker api
