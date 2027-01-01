@@ -108,3 +108,38 @@ binary and these packages.
 Checked: the real `sigstore@3.0.0` bundle verifies end to end (also inside the Docker
 image as the non-root user), while a one-bit change to its signature, a different
 tarball digest, another version or a non-CI issuer each come back invalid.
+
+## Signed verdicts (attestations)
+
+A finished scan can be downloaded as a signed verdict: an
+[in-toto v1 statement](https://github.com/in-toto/attestation/blob/main/spec/v1/statement.md)
+with the [SLSA Verification Summary](https://slsa.dev/spec/v1.0/verification_summary)
+predicate, in a [DSSE](https://github.com/secure-systems-lab/dsse/blob/master/protocol.md)
+envelope signed with Ed25519. Anyone with the public key can check it offline, without
+trusting the API, its database or the dashboard that relayed it.
+
+- Subjects are the tarballs PackSentinel downloaded and hashed itself, named by package
+  URL with their SHA-512; each carries its verdict, score and advisories. Entries without a
+  verified hash are left out rather than named by a guessed digest.
+- `verificationResult` is `PASSED` when the gate lets the change through (allow or
+  warn), `FAILED` otherwise; `verifiedLevels` names the gate verdict. The policy applied is
+  pinned by the SHA-256 of its canonical JSON. Pending scans are not signed.
+- The signature covers DSSE's pre-authentication encoding, so a payload cannot be
+  replayed under another type. The key is derived from `PACKSENTINEL_SIGNING_SEED`, which
+  only the API receives.
+
+```bash
+packsentinel scan --attestation verdict.json
+curl -s "$API/api/v1/attestation/key" | jq -r .public_key_pem > key.pem
+packsentinel verify verdict.json --key key.pem --artifact left-pad-1.3.0.tgz
+```
+
+`verify` exits 0 when the signature is valid and the verdict passed, 2 when it failed,
+and 3 when the signature, the key or a named tarball does not check out. Evidence in
+`packages/core/tests/test_attestation.py`: the DSSE spec's PAE example, rejection of an
+edited payload, a foreign key and a forged signature, and an independent verification of
+the same envelope with Node's built-in Ed25519.
+
+Limits: the key is a long-lived secret on the API host, not a short-lived Sigstore
+certificate, and nothing publishes its history, so a stolen seed can sign verdicts until
+it is rotated. Rotating it invalidates every earlier verdict's key.
