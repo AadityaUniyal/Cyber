@@ -1,3 +1,5 @@
+import json
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -5,8 +7,10 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from packsentinel_api import admin
+from packsentinel_core import attestation
 from packsentinel_core.apikeys import derive_key, hash_key
-from packsentinel_core.db import ApiKey, AuditLog
+from packsentinel_core.db import ApiKey, AuditLog, verify_chain
+from packsentinel_core.db.audit_chain import GENESIS, checkpoint_statement, entry_hash
 
 
 @pytest.fixture
@@ -131,3 +135,50 @@ def test_verify_audit_reports_the_head_and_detects_tampering(
         session.commit()
     assert admin.run(["verify-audit"], sessions) == 1
     assert "broken at entry 1" in capsys.readouterr().err
+
+
+def test_verify_audit_checks_signed_checkpoints(
+    sessions: sessionmaker[Session], capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    key = attestation.signing_key("admin-test-seed-" + "z" * 30)
+    key_file = tmp_path / "key.pem"
+    key_file.write_text(attestation.public_pem(key.public_key()), encoding="utf-8")
+    assert admin.run(["create-org", "acme"], sessions) == 0
+    with sessions() as session:
+        head = verify_chain(session.scalars(select(AuditLog)))
+    stmt = checkpoint_statement(head.head_seq or 0, head.head_hash or "", datetime.now(UTC))
+    cp = tmp_path / "cp.json"
+    cp.write_text(json.dumps(attestation.sign(stmt, key)), encoding="utf-8")
+    args = ["verify-audit", "--checkpoint", str(cp), "--key", str(key_file)]
+
+    assert admin.run(["create-org", "beta"], sessions) == 0
+    capsys.readouterr()
+    assert admin.run(args, sessions) == 0
+    assert "consistent with 1 recorded checkpoint(s)" in capsys.readouterr().out
+
+    # Rewrite history and re-hash the whole chain: alone it verifies again.
+    with sessions() as session:
+        rows = sorted(session.scalars(select(AuditLog)), key=lambda e: e.seq or 0)
+        rows[0].target = "forged"
+        prev = GENESIS
+        for e in rows:
+            e.prev_hash = prev
+            e.entry_hash = prev = entry_hash(prev, e)
+        session.commit()
+    assert admin.run(["verify-audit"], sessions) == 0
+    capsys.readouterr()
+    assert admin.run(args, sessions) == 1
+    assert "contradicts recorded head(s) 1" in capsys.readouterr().err
+
+
+def test_verify_audit_rejects_unsigned_or_keyless_checkpoints(
+    sessions: sessionmaker[Session], capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    cp = tmp_path / "cp.json"
+    cp.write_text("{}", encoding="utf-8")
+    assert admin.run(["verify-audit", "--checkpoint", str(cp)], sessions) == 1
+    assert "needs --key" in capsys.readouterr().err
+    other = tmp_path / "other.pem"
+    other.write_text(attestation.public_pem(attestation.signing_key("o" * 40).public_key()))
+    assert admin.run(["verify-audit", "--checkpoint", str(cp), "--key", str(other)], sessions) == 1
+    assert "checkpoint not verified" in capsys.readouterr().err

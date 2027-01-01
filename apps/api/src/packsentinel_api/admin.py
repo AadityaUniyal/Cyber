@@ -15,17 +15,23 @@ read), creating the organization if needed, and does nothing if the key already 
 A new key is printed once and never stored; only its hash is. Every change is written to
 the audit log with the actor ``admin-cli``. verify-audit checks the log's hash chain, exits
 1 if an entry was edited, deleted or reordered, and prints the head to record elsewhere.
+With ``--checkpoint`` (signed heads from GET /api/v1/audit/checkpoint, kept outside the
+database) and ``--key``, it also fails if the chain no longer holds a recorded head:
+the log was rebuilt or truncated.
 """
 
 import argparse
+import json
 import os
 import sys
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
+from packsentinel_core import attestation
 from packsentinel_core.apikeys import (
     DISPLAY_PREFIX_LENGTH,
     derive_key,
@@ -35,6 +41,7 @@ from packsentinel_core.apikeys import (
 )
 from packsentinel_core.config import get_settings
 from packsentinel_core.db import ApiKey, AuditLog, Organization, verify_chain
+from packsentinel_core.db.audit_chain import checkpoint_of
 from packsentinel_core.db.session import make_session_factory
 
 ACTOR = "admin-cli"
@@ -154,6 +161,24 @@ def list_keys(session: Session, org_name: str) -> list[ApiKey]:
     )
 
 
+def load_checkpoints(paths: Sequence[Path], key_path: Path | None) -> list[tuple[int, str]]:
+    """Signed checkpoints as (seq, hash); AdminError unless each verifies under the key."""
+    if not paths:
+        return []
+    if key_path is None:
+        raise AdminError("--checkpoint needs --key, the public key that signed it")
+    try:
+        public = attestation.load_public_pem(key_path.read_bytes())
+        return [
+            checkpoint_of(
+                attestation.verify(json.loads(p.read_text(encoding="utf-8")), public).statement
+            )
+            for p in paths
+        ]
+    except (OSError, ValueError, attestation.VerificationError) as exc:
+        raise AdminError(f"checkpoint not verified: {exc}") from exc
+
+
 def run(argv: Sequence[str], sessions: sessionmaker[Session]) -> int:
     parser = argparse.ArgumentParser(
         prog="packsentinel-admin",
@@ -174,7 +199,9 @@ def run(argv: Sequence[str], sessions: sessionmaker[Session]) -> int:
     e.add_argument("--name", required=True)
     e.add_argument("--scopes", required=True)
     e.add_argument("--seed-env", required=True, help="environment variable holding the seed")
-    sub.add_parser("verify-audit", help="check the audit log's hash chain")
+    v = sub.add_parser("verify-audit", help="check the audit log's hash chain")
+    v.add_argument("--checkpoint", type=Path, action="append", default=[])
+    v.add_argument("--key", type=Path, help="PEM public key that signed the checkpoints")
     args = parser.parse_args(argv)
 
     with sessions() as session:
@@ -203,16 +230,25 @@ def run(argv: Sequence[str], sessions: sessionmaker[Session]) -> int:
                 row, created = ensure_key(session, args.org, args.name, scopes, key)
                 print(f"{'registered' if created else 'already registered'}: {row.prefix}")
             elif args.command == "verify-audit":
-                report = verify_chain(session.scalars(select(AuditLog)))
-                if not report.intact:
+                checkpoints = load_checkpoints(args.checkpoint, args.key)
+                report = verify_chain(session.scalars(select(AuditLog)), checkpoints)
+                if report.broken_at is not None:
                     raise AdminError(
                         f"audit chain broken at entry {report.broken_at}: an entry was "
                         "edited, deleted or reordered"
+                    )
+                if report.contradicted:
+                    seqs = ", ".join(map(str, report.contradicted))
+                    raise AdminError(
+                        f"audit chain contradicts recorded head(s) {seqs}: the log was "
+                        "rebuilt or truncated"
                     )
                 print(
                     f"audit chain intact: {report.entries} entries"
                     + (f", {report.legacy} older unchained" if report.legacy else "")
                 )
+                if checkpoints:
+                    print(f"consistent with {len(checkpoints)} recorded checkpoint(s)")
                 if report.head_seq is not None:
                     print(f"head: {report.head_seq} {report.head_hash}")
             else:
