@@ -13,7 +13,7 @@ inputs:
     description: PackSentinel API key with scan:write and scan:read. Pass it from a secret.
     default: ""
   lockfile:
-    description: Path to package-lock.json.
+    description: Path to package-lock.json or pnpm-lock.yaml.
     default: package-lock.json
   policy:
     description: Path to a policy JSON file (thresholds, cooldown, allow and deny lists).
