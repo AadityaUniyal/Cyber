@@ -18,6 +18,12 @@
   is marked truncated.
 - **Self gate:** CI runs PackSentinel on its own dashboard lockfile (105 production
   packages) and verifies the signed verdict; release wheels carry SLSA build provenance.
+- **Fewer false warnings on bundles (engine 0.3.0):** `static.env_harvest` no longer
+  treats an environment walk and a network call far apart in a large bundled file as a
+  harvest (confidence 0.3 instead of 0.8). next@16.5.3 drops from warn (49) to allow
+  (36). On the popular-500 set, run after the ruleset freeze and so exploratory, two
+  scores fall (playwright, vite) and the flagged counts stay at 2 (warn) and 0 (block);
+  eval/REPORT.md still reports the frozen engine 0.2.0.
 
 ## 1.1.0 (2027-01-01)
 
