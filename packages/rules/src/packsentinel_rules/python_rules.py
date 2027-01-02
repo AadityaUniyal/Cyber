@@ -271,3 +271,51 @@ def minified_in_src(rule: PythonRule, pkg: PackageContents) -> Iterator[Finding]
                 f"Single line of {longest:,} characters in a small package's source",
                 file_path=f.path,
             )
+
+
+ENCODED_RUNS = (
+    (re.compile(r"(?:\\x[0-9a-fA-F]{2}){24,}"), re.compile(r"\\x([0-9a-fA-F]{2})"), 16),
+    (re.compile(r"(?:\\u00[0-9a-fA-F]{2}){24,}"), re.compile(r"\\u00([0-9a-fA-F]{2})"), 16),
+    (
+        re.compile(r"String\.fromCharCode\((?:\s*\d{1,3}\s*,){20,}\s*\d{1,3}"),
+        re.compile(r"\d{1,3}"),
+        10,
+    ),
+)
+PRINTABLE_SHARE = 0.8
+
+
+@python_rule(
+    "static.encoded_string_run",
+    Severity.MEDIUM,
+    12,
+    """
+    Long runs of escaped characters (\\x41\\x42…, \\u0041…) or String.fromCharCode with many
+    numeric arguments. These hide strings such as URLs, commands or file paths from
+    reviewers and simple scanners. Legitimate code rarely needs dozens in a row. Each run
+    is decoded: readable text counts fully, binary data at half weight, and a run of only
+    non-ASCII letters (a code-page table, as font and iconv libraries ship) not at all.
+    """,
+)
+def encoded_string_run(rule: PythonRule, pkg: PackageContents) -> Iterator[Finding]:
+    for f in pkg.code_files():
+        for run, unit, base in ENCODED_RUNS:
+            for match in run.finditer(f.text):
+                codes = [int(u, base) for u in unit.findall(match.group())]
+                printable = sum(32 <= c < 127 for c in codes) / len(codes)
+                letters = sum(c > 127 and chr(c).isalpha() for c in codes) / len(codes)
+                if printable >= PRINTABLE_SHARE:
+                    message, confidence = "Long encoded string (hides readable text)", 1.0
+                elif printable == 0 and letters >= PRINTABLE_SHARE:
+                    # shortcut: a custom decoder could map letters back to code; its eval
+                    # still triggers the dynamic-code rules.
+                    continue
+                else:
+                    message, confidence = "Long encoded string (binary data)", 0.5
+                yield rule.finding(
+                    message,
+                    confidence=confidence,
+                    file_path=f.path,
+                    line=f.line_of(match.start()),
+                    evidence=evidence(f.line_text(match.start())),
+                )
