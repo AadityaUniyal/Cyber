@@ -24,6 +24,11 @@
   (36). On the popular-500 set, run after the ruleset freeze and so exploratory, two
   scores fall (playwright, vite) and the flagged counts stay at 2 (warn) and 0 (block);
   eval/REPORT.md still reports the frozen engine 0.2.0.
+- **Escaped strings are decoded (engine 0.4.0):** `static.encoded_string_run` now reads
+  what each run decodes to. Hidden ASCII text counts fully, binary data at half weight,
+  and code-page tables (runs of only non-ASCII letters) not at all. next@16.5.3 drops
+  from 36 to 24. The rule fires on none of the popular-500 set, so that set shows no
+  change either way.
 
 ## 1.1.0 (2027-01-01)
 
