@@ -18,7 +18,7 @@ import yaml
 
 from packsentinel_core.domain import Severity, SignalFamily, family_of
 
-ENGINE_VERSION = "0.3.0"
+ENGINE_VERSION = "0.4.0"
 # Stored on every analysis; with the ruleset hash it says which code produced a result.
 ANALYZER_VERSION = f"engine-{ENGINE_VERSION}"
 
