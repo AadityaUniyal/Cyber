@@ -65,6 +65,11 @@ ENV_SERIALIZED = re.compile(
 )
 # Copying the environment (``{ ...process.env, X: 1 }``, ``Object.assign({}, process.env)``)
 # is how code passes it to a child process, so only walking over every key counts here.
+# Bundlers concatenate unrelated modules into one file, so in a large file only a network
+# call near the enumeration links the two. shortcut: a padded dropper can split them; the
+# finding then stays at low confidence instead of disappearing.
+BUNDLE_BYTES = 32 * 1024
+NEAR_BYTES = 4 * 1024
 ENV_ENUMERATED = re.compile(
     r"Object\.(?:keys|entries|values)\(\s*process\.env\s*\)"
     r"|for\s*\(\s*(?:const|let|var)\s+\w+\s+in\s+process\.env\s*\)"
@@ -79,7 +84,9 @@ ENV_ENUMERATED = re.compile(
     Collects all environment variables, where CI tokens and cloud keys live. Serialising
     the whole environment (JSON.stringify(process.env)) is reported on its own. Merely
     copying or enumerating it is normal when spawning child processes, so that is only
-    reported when the same file can also send data over the network.
+    reported when the same file can also send data over the network. In a large file
+    (usually a bundle of many unrelated modules) a network call far from the enumeration
+    counts for little.
     """,
 )
 def env_harvest(rule: PythonRule, pkg: PackageContents) -> Iterator[Finding]:
@@ -95,9 +102,15 @@ def env_harvest(rule: PythonRule, pkg: PackageContents) -> Iterator[Finding]:
             continue
         enumerated = ENV_ENUMERATED.search(f.text)
         if enumerated and NETWORK_SEND.search(f.text):
+            near = len(f.text) <= BUNDLE_BYTES or NETWORK_SEND.search(
+                f.text,
+                max(0, enumerated.start() - NEAR_BYTES),
+                enumerated.end() + NEAR_BYTES,
+            )
             yield rule.finding(
-                "Collects all environment variables in a file that sends network requests",
-                confidence=0.8,
+                "Collects all environment variables in a file that sends network requests"
+                + ("" if near else " (far apart in a large, likely bundled file)"),
+                confidence=0.8 if near else 0.3,
                 file_path=f.path,
                 line=f.line_of(enumerated.start()),
                 evidence=evidence(f.line_text(enumerated.start())),

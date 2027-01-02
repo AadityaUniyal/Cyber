@@ -20,7 +20,7 @@ validation set (doc 11).
 | `static.encoded_string_run` | medium | 12 | 24+ consecutive `\x..` / `\u00..` escapes, or `String.fromCharCode` with 20+ codes | Strings hidden from reviewers and scanners |
 | `static.obfuscator_signature` | high | 20 | 15+ `_0x…` identifiers in one file (javascript-obfuscator output) | Rare in legitimate source |
 | `static.sensitive_paths` | high | 20 | `.ssh`, SSH keys, `.npmrc`, `.pypirc`, `.aws/credentials`, Docker/kube configs, browser profiles, wallet paths | Credential theft |
-| `static.env_harvest` | high | 25 | `JSON.stringify(process.env)`, or walking every env key in a file that also does network I/O | Token theft from CI |
+| `static.env_harvest` | high | 25 | `JSON.stringify(process.env)`, or walking every env key in a file that also does network I/O (in a file over 32 KB, I/O more than 4 KB away counts at confidence 0.3) | Token theft from CI |
 | `static.exfil_endpoint` | high | 25 | Discord webhooks, Telegram bot API, raw paste sites, request bins, tunnels and OAST domains | Known exfiltration channels |
 | `static.raw_ip_network` | medium | 12 | URLs or connections to hard-coded public IPv4 addresses | No DNS name to block or attribute |
 | `static.binary_dropper` | high | 15 | Download + `chmod +x` / `0o755` + execute in one file | Second-stage malware |
