@@ -30,9 +30,14 @@ jobs:
     steps:
       - name: Fetch the signed checkpoint and the public key
         run: |
-          # The free demo sleeps when idle; the first requests wake it.
-          for i in $(seq 1 12); do
-            curl -fsS --max-time 30 "$API_URL/readyz" >/dev/null && break
+          # The free demo sleeps when idle; the first requests wake it. Waking has taken
+          # over 3 minutes (run 53285204560), so allow 10.
+          deadline=$((SECONDS + 600))
+          until curl -fsS --max-time 30 "$API_URL/readyz" >/dev/null; do
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "::error::$API_URL did not become ready within 10 minutes"
+              exit 1
+            fi
             sleep 15
           done
           curl -fsS --retry 5 --retry-all-errors "$API_URL/api/v1/attestation/key" > key.json
