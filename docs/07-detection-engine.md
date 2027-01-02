@@ -17,7 +17,7 @@ validation set (doc 11).
 | `static.child_process` | medium | 8 | `require("child_process")` / `node:child_process` | Spawning shells from a library is rare and powerful |
 | `static.eval_dynamic` | high | 12 | `eval` on non-literals, `new Function`, `vm.runIn*`, `vm.Script` (JS files only) | Common way to run hidden payloads |
 | `static.high_entropy_blob` | medium | 12 | A 200+ character token with Shannon entropy ≥ 5 bits/char | Packed or encrypted payloads |
-| `static.encoded_string_run` | medium | 12 | 24+ consecutive `\x..` / `\u00..` escapes, or `String.fromCharCode` with 20+ codes | Strings hidden from reviewers and scanners |
+| `static.encoded_string_run` | medium | 12 | 24+ consecutive `\x..` / `\u00..` escapes, or `String.fromCharCode` with 20+ codes; decoded first: ASCII text counts fully, binary data at confidence 0.5, a run of only non-ASCII letters (a code-page table) not at all | Strings hidden from reviewers and scanners |
 | `static.obfuscator_signature` | high | 20 | 15+ `_0x…` identifiers in one file (javascript-obfuscator output) | Rare in legitimate source |
 | `static.sensitive_paths` | high | 20 | `.ssh`, SSH keys, `.npmrc`, `.pypirc`, `.aws/credentials`, Docker/kube configs, browser profiles, wallet paths | Credential theft |
 | `static.env_harvest` | high | 25 | `JSON.stringify(process.env)`, or walking every env key in a file that also does network I/O (in a file over 32 KB, I/O more than 4 KB away counts at confidence 0.3) | Token theft from CI |
